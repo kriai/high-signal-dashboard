@@ -34,6 +34,8 @@ class DesignLabTests(unittest.TestCase):
             build_static.build(output)
             lab = (output / 'lab.html').read_text()
             self.assertTrue((output / 'index.html').exists())
+            screens = (output / 'lab-screens.html').read_text()
+            self.assertIn('/static/js/lab-screens.js', screens)
             self.assertIn('data-sprite="/static/symbols.svg"', lab)
             self.assertTrue((output / 'static' / 'symbols.svg').exists())
 
@@ -72,8 +74,9 @@ class DesignLabTests(unittest.TestCase):
     def test_motion_modules_resolve(self):
         """Every relative import in the lab's modules points at a real file."""
         static = ROOT / 'static'
-        modules = [static / 'js' / 'lab-gfx.js', static / 'js' / 'lab-components.js',
-                   *sorted((static / 'js' / 'gfx').glob('*.js'))]
+        modules = [static / 'js' / name for name in
+                   ('lab-gfx.js', 'lab-components.js', 'lab-screens.js', 'lab-screens-frames.js')]
+        modules += [static / 'js' / 'design' / 'render.js', *sorted((static / 'js' / 'gfx').glob('*.js'))]
         for module in modules:
             for target in re.findall(r"from '(\.[^']+)'", module.read_text()):
                 self.assertTrue((module.parent / target).resolve().is_file(), f'{module.name}: {target}')
@@ -96,8 +99,10 @@ class DesignLabTests(unittest.TestCase):
     def test_components_use_only_symbols_that_exist(self):
         ids = {symbol.get('id') for symbol in
                ET.parse(ROOT / 'static' / 'symbols.svg').getroot().findall(f'{SVG}symbol')}
-        source = (ROOT / 'static' / 'js' / 'lab-components.js').read_text()
+        source = (ROOT / 'static' / 'js' / 'design' / 'render.js').read_text()
+        source += (ROOT / 'static' / 'js' / 'lab-components.js').read_text()
         used = set(re.findall(r"sym\('([a-z-]+)'", source))
+        used |= set(re.findall(r"symbols\.svg'\) }}#([a-z-]+)", (ROOT / 'templates' / 'lab-screens.html').read_text()))
         self.assertGreater(len(used), 15)
         self.assertEqual(used - ids, set())
 
@@ -106,6 +111,21 @@ class DesignLabTests(unittest.TestCase):
         classes = set(re.findall(r'\.(-?[a-z][a-z0-9_-]*)', re.sub(r'/\*.*?\*/', '', css, flags=re.S)))
         self.assertTrue(classes)
         self.assertEqual({c for c in classes if not c.startswith('hs-')}, set())
+
+    def test_screens_prototype_renders_from_flask(self):
+        body = app.app.test_client().get('/lab-screens').get_data(as_text=True)
+        self.assertIn('noindex', body)
+        self.assertIn('/static/css/components.css', body)
+        self.assertIn('type="module" src="/static/js/lab-screens.js"', body)
+        for view in ('today', 'latest', 'topics', 'sources'):
+            self.assertIn(f'data-view="{view}"', body)
+
+    def test_screens_prototype_keeps_reading_state_in_memory(self):
+        """Trying the prototype must not change the real page's read, hidden
+        or pinned lists, which live in localStorage on the same origin."""
+        source = (ROOT / 'static' / 'js' / 'lab-screens.js').read_text()
+        writes = re.findall(r"localStorage\.setItem\('([^']+)'", source)
+        self.assertEqual(set(writes), {'hs.theme'})
 
 
 if __name__ == '__main__':
