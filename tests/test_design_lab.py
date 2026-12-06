@@ -72,7 +72,8 @@ class DesignLabTests(unittest.TestCase):
     def test_motion_modules_resolve(self):
         """Every relative import in the lab's modules points at a real file."""
         static = ROOT / 'static'
-        modules = [static / 'js' / 'lab-gfx.js', *sorted((static / 'js' / 'gfx').glob('*.js'))]
+        modules = [static / 'js' / 'lab-gfx.js', static / 'js' / 'lab-components.js',
+                   *sorted((static / 'js' / 'gfx').glob('*.js'))]
         for module in modules:
             for target in re.findall(r"from '(\.[^']+)'", module.read_text()):
                 self.assertTrue((module.parent / target).resolve().is_file(), f'{module.name}: {target}')
@@ -82,8 +83,29 @@ class DesignLabTests(unittest.TestCase):
     def test_lab_loads_the_motion_module(self):
         body = app.app.test_client().get('/lab').get_data(as_text=True)
         self.assertIn('type="module" src="/static/js/lab-gfx.js"', body)
-        for anchor in ('id="generators"', 'id="motion"', 'id="stillBtn"'):
+        self.assertIn('type="module" src="/static/js/lab-components.js"', body)
+        self.assertIn('/static/css/components.css', body)
+        for anchor in ('id="generators"', 'id="motion"', 'id="components"', 'id="compSheet"', 'id="stillBtn"'):
             self.assertIn(anchor, body)
+
+    def test_symbol_sprite_matches_its_generator(self):
+        """symbols.svg is generated; a hand edit would be lost on the next run."""
+        import design_symbols
+        self.assertEqual(design_symbols.sprite(), (ROOT / 'static' / 'symbols.svg').read_text())
+
+    def test_components_use_only_symbols_that_exist(self):
+        ids = {symbol.get('id') for symbol in
+               ET.parse(ROOT / 'static' / 'symbols.svg').getroot().findall(f'{SVG}symbol')}
+        source = (ROOT / 'static' / 'js' / 'lab-components.js').read_text()
+        used = set(re.findall(r"sym\('([a-z-]+)'", source))
+        self.assertGreater(len(used), 15)
+        self.assertEqual(used - ids, set())
+
+    def test_component_classes_are_prefixed(self):
+        css = (ROOT / 'static' / 'css' / 'components.css').read_text()
+        classes = set(re.findall(r'\.(-?[a-z][a-z0-9_-]*)', re.sub(r'/\*.*?\*/', '', css, flags=re.S)))
+        self.assertTrue(classes)
+        self.assertEqual({c for c in classes if not c.startswith('hs-')}, set())
 
 
 if __name__ == '__main__':
