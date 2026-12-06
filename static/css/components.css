@@ -496,22 +496,20 @@ select.hs-input {
 .hs-pin .hs-symbol { width: 18px; height: 18px; }
 .hs-pin[aria-pressed='true'] { background: var(--hs-on-fill, var(--hs-ink)); color: var(--hs-fill, var(--hs-paper)); }
 /* One card: the ink header cut at its top corners, the body at its bottom
-   ones. The body is sand washed with the topic's ink, with the ink running
-   down its leading edge, so the rows read as the header's own. */
+   ones. The body is sand washed with the topic's ink, so the rows read as
+   the header's own. */
 .hs-topic__head {
   clip-path: polygon(var(--hs-cut) 0, calc(100% - var(--hs-cut)) 0, 100% var(--hs-cut), 100% 100%, 0 100%, 0 var(--hs-cut));
 }
 .hs-topic__body {
   padding: var(--hs-space-1) 0 var(--hs-space-3);
   background: color-mix(in oklab, var(--hs-fill) 7%, var(--hs-sand));
-  box-shadow: inset 4px 0 0 var(--hs-fill);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hs-cut)), calc(100% - var(--hs-cut)) 100%, var(--hs-cut) 100%, 0 calc(100% - var(--hs-cut)));
 }
-.hs-topic .hs-list { padding: 0 var(--hs-space-4) 0 calc(var(--hs-space-4) + 4px); background: none; }
+.hs-topic .hs-list { padding: 0 var(--hs-space-4); background: none; }
 /* The wash costs a little contrast, so the meta takes the full muted ink. */
 .hs-topic .hs-item .hs-meta { color: var(--hs-muted); }
-.hs-topic .hs-item[data-selected='true']::before { left: calc(-1 * var(--hs-space-4) - 4px); width: 4px; background: var(--hs-ink); }
-.hs-topic__body > .hs-more { margin: 0 0 0 calc(var(--hs-space-4) + 4px); }
+.hs-topic__body > .hs-more { margin: 0 0 0 var(--hs-space-4); }
 
 /* == Latest: story cards ==================================================
    Each story is its own small cut card with its category's ink as a tab
