@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <!-- A workbench, not a page for readers: nothing links here and search
+         engines are asked to leave it alone. -->
+    <meta name="robots" content="noindex, nofollow">
+    <title>High Signal Lab — design system</title>
+
+    <!-- Same theme key as the app, so the lab opens in the theme you read in. -->
+    <script>
+        (function () {
+            var stored = null;
+            try { stored = localStorage.getItem('hs.theme'); } catch (e) {}
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme =
+                (stored === 'light' || stored === 'dark')
+                    ? stored
+                    : (prefersDark ? 'dark' : 'light');
+        })();
+    </script>
+
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/lab.css') }}">
+</head>
+<body data-sprite="{{ url_for('static', filename='symbols.svg') }}">
+    <header class="lab-mast">
+        <div class="lab-mast__row">
+            <p class="lab-mast__word">High Signal <em>Lab</em></p>
+            <div class="lab-mast__band" id="band" aria-hidden="true"></div>
+        </div>
+        <div class="lab-mast__info">
+            <span>Design system · work in progress · not linked from the app</span>
+            <button class="lab-btn hs-cut-sm" id="themeBtn" type="button">
+                <svg class="hs-symbol" aria-hidden="true"><use data-sym="ui-theme"/></svg>
+                <span id="themeLabel">Dark</span>
+            </button>
+        </div>
+        <nav class="lab-tabs" aria-label="Sections">
+            <a class="lab-tab hs-cut-sm" href="#direction">Direction <span>01</span></a>
+            <a class="lab-tab hs-cut-sm" href="#colour">Colour <span>02</span></a>
+            <a class="lab-tab hs-cut-sm" href="#type">Type <span>03</span></a>
+            <a class="lab-tab hs-cut-sm" href="#symbols">Symbols <span>04</span></a>
+            <a class="lab-tab hs-cut-sm" href="#shape">Shape <span>05</span></a>
+            <span class="lab-tabs__fill hs-cut-sm"></span>
+        </nav>
+    </header>
+
+    <main class="lab">
+        <!-- 01 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="direction" aria-labelledby="direction-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="direction-h">Direction</h2><span class="hs-seclabel__leader"></span><span>01</span></div>
+
+            <div class="lab-cols">
+                <div>
+                    <h3 class="lab-h3">Chosen, part by part</h3>
+                    <dl class="lab-dl">
+                        <div><dt>Ground</dt><dd>Plain warm paper</dd></div>
+                        <div><dt>Masthead</dt><dd>Halftone band and a blue info line</dd></div>
+                        <div><dt>View tabs</dt><dd>Cut corners, numbered</dd></div>
+                        <div><dt>Cards</dt><dd>Cut corners on 2px seams</dd></div>
+                        <div><dt>Card colour</dt><dd>Each category has one ink</dd></div>
+                        <div><dt>Graphics</dt><dd>Thin line drawings</dd></div>
+                        <div><dt>Lead story</dt><dd>Large ink panel beside the headline</dd></div>
+                        <div><dt>Top picks</dt><dd>Posters: mark on top, headline at the foot</dd></div>
+                        <div><dt>Section labels</dt><dd>◇ label, dotted leader, range</dd></div>
+                        <div><dt>Rank numbers</dt><dd>None; section ranges only</dd></div>
+                    </dl>
+                </div>
+                <div>
+                    <h3 class="lab-h3">Fixed rules</h3>
+                    <ul class="lab-rules">
+                        <li>What is fetched and what text is shown do not change. The design is built around today's data and copy.</li>
+                        <li>No photographs. Each story's mark comes from its category and its id, so it is the same on every load.</li>
+                        <li>Generated graphics never carry numbers, axes or scales. Only real data is charted.</li>
+                        <li>Mono annotations show real fields only. No invented coordinates, IDs or telemetry.</li>
+                        <li>Motion is slow and paused off screen. Nothing moves behind text. Reduced motion means still frames.</li>
+                        <li>Roughly 80% editorial, 20% technical.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3 class="lab-h3">What the references gave</h3>
+            <ol class="lab-refs">
+                <li><b>Chamfered cards on charcoal</b> Cut corners, diamond joints, ◇ dotted leaders, corner ticks around a picture on a dot grid.</li>
+                <li><b>Blue on sand poster</b> One ink on paper; halftone, hatching and dot-matrix fills.</li>
+                <li><b>Slashwork cards</b> The card as a poster: mark, headline, short text, dotted rule, signature row; running text on the edge.</li>
+                <li><b>Symbol sheet</b> A family of marks on one grid and one stroke.</li>
+                <li><b>Particle wave</b> One generated field per page, for the masthead and empty states only.</li>
+                <li><b>Technical sheet</b> The voice of small mono labels.</li>
+                <li><b>Streetwear sheet</b> Crosshairs, registration marks and corner ticks as furniture.</li>
+            </ol>
+        </section>
+
+        <!-- 02 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="colour" aria-labelledby="colour-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="colour-h">Colour</h2><span class="hs-seclabel__leader"></span><span>02</span></div>
+
+            <h3 class="lab-h3">Grounds</h3>
+            <div class="lab-swatches" id="grounds"></div>
+
+            <h3 class="lab-h3">Inks and the categories that wear them</h3>
+            <div class="lab-inks" id="inks"></div>
+
+            <h3 class="lab-h3">Contrast in this theme <span class="lab-h3__note">computed from the live tokens; switch the theme to recheck</span></h3>
+            <table class="lab-table" id="contrast">
+                <thead><tr><th>Text</th><th>On</th><th>Sample</th><th>Ratio</th><th>Body text (4.5)</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </section>
+
+        <!-- 03 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="type" aria-labelledby="type-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="type-h">Type</h2><span class="hs-seclabel__leader"></span><span>03</span></div>
+
+            <div class="lab-families">
+                <div><p class="lab-fam lab-fam--display">Instrument Serif</p><p class="lab-cap">Headlines and the wordmark. One weight, so hierarchy is size and italics.</p></div>
+                <div><p class="lab-fam lab-fam--ui">Geist</p><p class="lab-cap">Everything scanned: list headlines, summaries, controls.</p></div>
+                <div><p class="lab-fam lab-fam--mono">IBM Plex Mono</p><p class="lab-cap">Sources, ages, scores, section labels, keys.</p></div>
+            </div>
+
+            <h3 class="lab-h3">The scale, set with <span id="typeSource">today's headlines</span></h3>
+            <div class="lab-scale" id="scale"></div>
+        </section>
+
+        <!-- 04 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="symbols" aria-labelledby="symbols-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="symbols-h">Symbols</h2><span class="hs-seclabel__leader"></span><span id="symCount">04</span></div>
+
+            <div class="lab-controls">
+                <div class="lab-seg" role="radiogroup" aria-label="Symbol size" id="symSize">
+                    <button type="button" role="radio" aria-checked="false" data-v="16">16</button>
+                    <button type="button" role="radio" aria-checked="true" data-v="24">24</button>
+                    <button type="button" role="radio" aria-checked="false" data-v="48">48</button>
+                </div>
+                <div class="lab-seg" role="radiogroup" aria-label="Stroke" id="symStroke">
+                    <button type="button" role="radio" aria-checked="false" data-v="1">Fine</button>
+                    <button type="button" role="radio" aria-checked="true" data-v="1.5">Regular</button>
+                    <button type="button" role="radio" aria-checked="false" data-v="2">Bold</button>
+                </div>
+                <p class="lab-cap">One 24-unit grid, one stroke. Size and stroke change the whole set at once.</p>
+            </div>
+            <div id="symbolGroups"></div>
+        </section>
+
+        <!-- 05 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="shape" aria-labelledby="shape-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="shape-h">Shape</h2><span class="hs-seclabel__leader"></span><span>05</span></div>
+
+            <div class="lab-shapes">
+                <figure>
+                    <div class="lab-seams">
+                        <div class="hs-cut hs-inked hs-ink-orange"></div>
+                        <div class="hs-cut hs-inked hs-ink-blue"></div>
+                        <div class="hs-cut hs-inked hs-ink-olive"></div>
+                        <div class="hs-cut hs-sanded"></div>
+                    </div>
+                    <figcaption class="lab-cap">Cards: 12px cut, 2px seams. Controls use a 7px cut.</figcaption>
+                </figure>
+                <figure>
+                    <div class="hs-frame lab-frame"><span class="hs-frame__ticks"></span>
+                        <svg class="hs-symbol" aria-hidden="true"><use data-sym="cat-bigtech"/></svg></div>
+                    <figcaption class="lab-cap">A picture in corner ticks over a 7px dot grid.</figcaption>
+                </figure>
+                <figure>
+                    <div class="lab-rules-demo">
+                        <div class="lab-rule lab-rule--strong"></div>
+                        <div class="lab-rule"></div>
+                        <div class="lab-rule lab-rule--dotted"></div>
+                        <div class="lab-rule lab-rule--anno"></div>
+                    </div>
+                    <figcaption class="lab-cap">Rules: ink 1.5px above a list, hairline between rows, dotted inside cards, blue under the masthead.</figcaption>
+                </figure>
+            </div>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/design/categories.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/lab.js') }}"></script>
+</body>
+</html>
