@@ -565,6 +565,11 @@ def lab():
     return render_template('lab.html')
 
 
+@app.route('/lab-screens')
+def lab_screens():
+    return render_template('lab-screens.html')
+
+
 # == Feed =====================================================================
 
 @app.route('/api/feed')

@@ -59,6 +59,7 @@
             <a class="lab-tab hs-cut-sm" href="#generators">Generators <span>06</span></a>
             <a class="lab-tab hs-cut-sm" href="#motion">Motion <span>07</span></a>
             <a class="lab-tab hs-cut-sm" href="#components">Components <span>08</span></a>
+            <a class="lab-tab hs-cut-sm" href="#screens">Screens <span>09</span></a>
             <span class="lab-tabs__fill hs-cut-sm"></span>
         </nav>
     </header>
@@ -312,11 +313,38 @@
             <p class="lab-cap lab-lede">Every component the app draws, set with today's feed and saying exactly what the app says now. Each names the code it replaces. Try j and k in Today, "Why N?" on the lead or a score, hiding a row, pins, tabs and the floor.</p>
             <div class="lab-specs" id="compSheet"><p class="lab-cap">Loading the feed…</p></div>
         </section>
+
+        <!-- 09 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="screens" aria-labelledby="screens-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="screens-h">Screens</h2><span class="hs-seclabel__leader"></span><span>09</span></div>
+            <p class="lab-cap lab-lede">The four views, working, on today's feed: the components above put together the way the app will use them. Reading state stays in the prototype's memory, so nothing here touches the real page. Keyboard shortcuts work inside a frame once you click into it.</p>
+            <div class="lab-screens__bar">
+                <div class="lab-seg" id="screenView" role="radiogroup" aria-label="View">
+                    <button type="button" role="radio" aria-checked="true" data-v="today">Today</button>
+                    <button type="button" role="radio" aria-checked="false" data-v="latest">Latest</button>
+                    <button type="button" role="radio" aria-checked="false" data-v="topics">Topics</button>
+                    <button type="button" role="radio" aria-checked="false" data-v="sources">Sources</button>
+                </div>
+                <a class="lab-btn hs-cut-sm" id="screenOpen" href="/lab-screens?view=today" target="_blank" rel="noopener">Open full page ↗</a>
+            </div>
+            <div class="lab-screens">
+                <figure class="lab-screen lab-screen--desk">
+                    <div class="lab-screen__viewport" id="deskViewport"><iframe id="deskFrame" title="Desktop, 1360 pixels wide" loading="lazy" src="about:blank"></iframe></div>
+                    <figcaption class="lab-cap">Desktop · 1360px, shown scaled</figcaption>
+                </figure>
+                <figure class="lab-screen lab-screen--phone">
+                    <div class="lab-screen__viewport lab-screen__viewport--phone"><iframe id="phoneFrame" title="Phone, 390 pixels wide" loading="lazy" src="about:blank"></iframe></div>
+                    <figcaption class="lab-cap">Phone · 390px</figcaption>
+                </figure>
+            </div>
+        </section>
     </main>
 
     <script src="{{ url_for('static', filename='js/design/categories.js') }}"></script>
     <script type="module" src="{{ url_for('static', filename='js/lab.js') }}"></script>
     <script type="module" src="{{ url_for('static', filename='js/lab-gfx.js') }}"></script>
     <script type="module" src="{{ url_for('static', filename='js/lab-components.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/lab-screens-frames.js') }}"></script>
 </body>
 </html>

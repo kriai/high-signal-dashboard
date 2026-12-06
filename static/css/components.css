@@ -643,8 +643,49 @@ select.hs-input {
 .hs-skel__line { height: 16px; }
 .hs-skel__line + .hs-skel__line { height: 10px; margin-top: 6px; width: 40%; }
 
+/* == The page ==============================================================
+   replaces .shell, .reading, .catindex placement and the toasts' corner.
+   One column; the Topics view adds its index as a sticky column beside it. */
+.hs-app {
+  margin: 0;
+  background: var(--hs-paper);
+  color: var(--hs-ink);
+  font: var(--hs-text-row)/1.5 var(--hs-font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+/* Resets carry no weight (:where), so every component's own rule wins. */
+:where(.hs-app) *, :where(.hs-app) *::before, :where(.hs-app) *::after { box-sizing: border-box; }
+:where(.hs-app) :focus-visible { outline: 2px solid var(--hs-blue-text); outline-offset: 2px; }
+:where(.hs-app) :where(h1, h2, h3, h4, p, dl, dd) { margin: 0; }
+:where(.hs-app) :where(button, input, select) { font: inherit; color: inherit; }
+.hs-bare { margin: 0; padding: 0; list-style: none; }
+
+.hs-skip { position: absolute; left: 12px; top: -60px; z-index: 30; padding: 10px 14px; background: var(--hs-ink); color: var(--hs-on-ink); }
+.hs-skip:focus { top: 12px; }
+
+.hs-page { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 3.5vw, 40px); }
+.hs-page--head { padding-top: var(--hs-space-5); }
+main.hs-page { padding-top: var(--hs-space-6); padding-bottom: var(--hs-space-8); }
+.hs-jumpbar { display: none; margin-top: var(--hs-space-3); }
+
+.hs-reading[data-index='on'] { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: var(--hs-space-6); align-items: start; }
+.hs-reading__index { position: sticky; top: var(--hs-space-4); }
+.hs-band .hs-bandhead { margin-top: var(--hs-space-7); }
+.hs-grid > .hs-band:first-child .hs-bandhead { margin-top: 0; }
+.hs-poster-detail .hs-detail { margin-top: var(--hs-seam); }
+
+.hs-menuwrap { position: relative; }
+.hs-menuwrap > .hs-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; }
+.hs-menu__item:disabled { opacity: 0.5; cursor: default; }
+
+.hs-toasts--fixed { position: fixed; left: 16px; right: 16px; bottom: 20px; z-index: 40; pointer-events: none; }
+.hs-toasts--fixed > * { pointer-events: auto; }
+
 /* == Narrow screens ======================================================= */
 @media (max-width: 960px) {
+  .hs-reading[data-index='on'] { grid-template-columns: minmax(0, 1fr); }
+  .hs-reading__index { display: none; }
+  .hs-jumpbar:not([hidden]) { display: block; }
   .hs-posters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hs-rest { grid-template-columns: 1fr 1fr; }
 }
@@ -655,7 +696,8 @@ select.hs-input {
   .hs-mast__info { flex-wrap: wrap; }
   .hs-search { width: auto; flex: 1; }
   .hs-tabs { flex-wrap: wrap; }
-  .hs-tab { flex: 1 1 22%; padding-inline: var(--hs-space-3); }
+  /* Four tabs fit one row at 390px: 84px each once the gaps go. */
+  .hs-tab { flex: 1 1 0; min-width: 0; justify-content: center; gap: 6px; padding-inline: 8px; font-size: 13px; }
   .hs-floor { flex-basis: 100%; justify-content: space-between; padding-block: 4px; }
   .hs-lead,
   .hs-sides { grid-template-columns: 1fr; }

@@ -10,10 +10,12 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / 'templates'
 STATIC = ROOT / 'static'
 OUTPUT = ROOT / 'dist'
-# Template -> file under dist. Workers Static Assets serves lab.html at /lab.
+# Template -> file under dist. Workers Static Assets serves lab.html at /lab
+# and lab-screens.html at /lab-screens.
 PAGES = {
     'index.html': 'index.html',
     'lab.html': 'lab.html',
+    'lab-screens.html': 'lab-screens.html',
 }
 ASSET_URL = re.compile(
     r"\{\{\s*url_for\(['\"]static['\"],\s*filename=['\"]([^'\"]+)['\"]\)\s*\}\}")
