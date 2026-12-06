@@ -102,14 +102,17 @@ function renderColour() {
 
 /* == Feed ================================================================
    One request for every section that sets real stories. */
-export function feedArticles() {
+export function feedPayload() {
   window.hsFeed ||= fetch('/api/dashboard', { headers: { accept: 'application/json' } })
     .then((response) => {
       if (!response.ok) throw new Error(String(response.status));
       return response.json();
-    })
-    .then((payload) => (Array.isArray(payload.articles) ? payload.articles : []));
+    });
   return window.hsFeed;
+}
+
+export function feedArticles() {
+  return feedPayload().then((payload) => (Array.isArray(payload.articles) ? payload.articles : []));
 }
 
 /* == Type =================================================================

@@ -27,6 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/lab.css') }}">
 </head>
 <body data-sprite="{{ url_for('static', filename='symbols.svg') }}">
@@ -57,6 +58,7 @@
             <a class="lab-tab hs-cut-sm" href="#shape">Shape <span>05</span></a>
             <a class="lab-tab hs-cut-sm" href="#generators">Generators <span>06</span></a>
             <a class="lab-tab hs-cut-sm" href="#motion">Motion <span>07</span></a>
+            <a class="lab-tab hs-cut-sm" href="#components">Components <span>08</span></a>
             <span class="lab-tabs__fill hs-cut-sm"></span>
         </nav>
     </header>
@@ -302,10 +304,19 @@
                 </article>
             </div>
         </section>
+
+        <!-- 08 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="components" aria-labelledby="components-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="components-h">Components</h2><span class="hs-seclabel__leader"></span><span>08</span></div>
+            <p class="lab-cap lab-lede">Every component the app draws, set with today's feed and saying exactly what the app says now. Each names the code it replaces. Try j and k in Today, "Why N?" on the lead or a score, hiding a row, pins, tabs and the floor.</p>
+            <div class="lab-specs" id="compSheet"><p class="lab-cap">Loading the feed…</p></div>
+        </section>
     </main>
 
     <script src="{{ url_for('static', filename='js/design/categories.js') }}"></script>
     <script type="module" src="{{ url_for('static', filename='js/lab.js') }}"></script>
     <script type="module" src="{{ url_for('static', filename='js/lab-gfx.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/lab-components.js') }}"></script>
 </body>
 </html>

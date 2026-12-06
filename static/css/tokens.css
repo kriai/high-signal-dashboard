@@ -39,6 +39,7 @@
   --hs-blue-text: #0759C8;    /* 5.35 */
   --hs-olive-text: #566241;   /* 5.44 */
   --hs-anno: #0759C8;         /* the masthead info line and halftone band */
+  --hs-alert-on-ink: #FF7138; /* an error mark on an ink surface: 5.81 */
 }
 
 [data-theme='dark'] {
@@ -55,6 +56,7 @@
   --hs-blue-text: #6FA6FF;    /* 7.25 */
   --hs-olive-text: #A9B78F;   /* 8.34 */
   --hs-anno: #6FA6FF;
+  --hs-alert-on-ink: #A8401A; /* ink is light here: 4.98 */
 }
 
 :root {
