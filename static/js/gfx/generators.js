@@ -1,4 +1,4 @@
-// The twelve generated graphics.
+// The thirteen generated graphics.
 //
 // Every generator reads the same parameters, so one set of controls drives
 // them all:
@@ -170,6 +170,77 @@ export const GENERATORS = {
         }
         if (points.length > 8) out += `<path d="${pathFrom(points)}"/>`;  // stubs read as noise
       }
+      return out;
+    },
+  },
+
+  circuit: {
+    label: 'Circuit',
+    family: 'line',
+    note: 'A die with pins; traces leave it on a grid with 45° bends and end in vias. A few signals travel along them.',
+    frame({ p, t, rng }) {
+      const STEP = 8;
+      const half = 22 + p.scale * 4;
+      const pins = 3 + Math.round(p.density * 4);
+      const taken = new Set();
+      const cell = (x, y) => Math.round(x / 4) + ',' + Math.round(y / 4);
+      // The die: a square, an inner square and a pin-one mark.
+      let out = `<rect x="${fmt(100 - half)}" y="${fmt(100 - half)}" width="${fmt(half * 2)}" height="${fmt(half * 2)}"/>` +
+        `<rect x="${fmt(100 - half + 7)}" y="${fmt(100 - half + 7)}" width="${fmt(half * 2 - 14)}" height="${fmt(half * 2 - 14)}"/>` +
+        dot(100 - half + 12, 100 - half + 12, 1.8);
+      const traces = [];
+      const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+      sides.forEach(([nx, ny]) => {
+        // A side's traces move as a bus: they all lean the same way, and the
+        // one nearest the lean bends first, so parallel traces never cross.
+        const lean = rng() < 0.5 ? -1 : 1;
+        const diagonal = 1 + Math.floor(rng() * (1 + p.distortion * 4));
+        for (let i = 0; i < pins; i++) {
+          const along = -half + (half * 2) * (i + 1) / (pins + 1);
+          const x0 = 100 + nx * half + (ny ? along : 0);
+          const y0 = 100 + ny * half + (nx ? along : 0);
+          const x1 = x0 + nx * 6, y1 = y0 + ny * 6;
+          out += `<line x1="${fmt(x0)}" y1="${fmt(y0)}" x2="${fmt(x1)}" y2="${fmt(y1)}"/>`;
+          const routed = rng() >= 0.25; // not every pin is routed
+          const reach = 4 + Math.floor(rng() * 10);
+          if (!routed) continue;
+          const legs = [
+            [nx, ny, 1 + (lean > 0 ? pins - 1 - i : i)],
+            [nx || lean, ny || lean, diagonal],
+            [nx, ny, reach],
+          ];
+          let x = x1, y = y1;
+          const points = [[x, y]];
+          for (const [dx, dy, steps] of legs) {
+            const len = dx && dy ? STEP * 0.75 : STEP;
+            let s = 0;
+            for (; s < steps; s++) {
+              const nxp = x + dx * len, nyp = y + dy * len;
+              if (nxp < 10 || nxp > 190 || nyp < 10 || nyp > 190 || taken.has(cell(nxp, nyp))) break;
+              taken.add(cell(nxp, nyp));
+              x = nxp; y = nyp;
+            }
+            points.push([x, y]);
+            if (s < steps) break;
+          }
+          const path = points.filter((pt, k) => k === 0 || pt[0] !== points[k - 1][0] || pt[1] !== points[k - 1][1]);
+          if (path.length < 2 || Math.hypot(x - x1, y - y1) < STEP * 2) continue;
+          traces.push(path);
+          out += `<path d="${pathFrom(path)}"/><circle cx="${fmt(x)}" cy="${fmt(y)}" r="2.4"/>`;
+        }
+      });
+      // Signals: a third of the traces carry one dot, each at its own pace.
+      traces.forEach((points) => {
+        if (rng() > 0.34) return;
+        const phase = rng();
+        const f = ((t * 0.18 + phase) % 1 + 1) % 1;
+        const lengths = points.slice(1).map((pt, k) => Math.hypot(pt[0] - points[k][0], pt[1] - points[k][1]));
+        let left = f * lengths.reduce((a, b) => a + b, 0);
+        let i = 0;
+        while (i < lengths.length - 1 && left > lengths[i]) { left -= lengths[i]; i++; }
+        const u = lengths[i] ? Math.min(1, left / lengths[i]) : 0;
+        out += dot(lerp(points[i][0], points[i + 1][0], u), lerp(points[i][1], points[i + 1][1], u), 1.9);
+      });
       return out;
     },
   },

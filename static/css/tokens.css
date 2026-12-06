@@ -25,7 +25,8 @@
   --hs-sand: #E5DDCD;       /* quiet cards, fields, the tab rail */
   --hs-ink: #222222;        /* text, rules, the open tab */
   --hs-on-ink: #F0EADC;
-  --hs-muted: #625D52;      /* meta on paper and sand: 5.46 / 4.85 */
+  --hs-muted: #555048;      /* meta on paper and sand: 6.66 / 5.92 */
+  --hs-muted-soft: #655F54; /* meta under a list headline, a step back: 5.28 / 4.69 */
   --hs-line: rgba(34, 34, 34, 0.16);
 
   /* Category inks: fill + the text that sits on it */
@@ -47,7 +48,8 @@
   --hs-sand: #262522;
   --hs-ink: #ECE7DA;
   --hs-on-ink: #181817;
-  --hs-muted: #9C968A;      /* 6.04 / 5.21 */
+  --hs-muted: #ABA597;      /* 7.24 / 6.25 */
+  --hs-muted-soft: #9C968A; /* 6.04 / 5.21 */
   --hs-line: rgba(236, 231, 218, 0.14);
 
   --hs-char: #3A3935;     --hs-on-char: #ECE7DA;     /* 9.36 */
@@ -60,24 +62,27 @@
 }
 
 :root {
-  /* Type: an editorial serif for headlines, a sans for everything scanned,
-     a mono for metadata and machine labels. Instrument Serif has one weight,
-     so its hierarchy is size and italics only. */
+  /* Type: a condensed display serif for the big moments (the wordmark, the
+     lead, dialog titles), a serif made for text for every smaller headline,
+     a sans for everything scanned, a mono for metadata and machine labels.
+     Instrument Serif's hairlines thin out below about 30px, which is why the
+     card headlines are Newsreader instead. */
   --hs-font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --hs-font-headline: 'Newsreader', Georgia, 'Times New Roman', serif;
   --hs-font-ui: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --hs-font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   /* Sizes step down with rank and never back up. Each pairs with a leading. */
   --hs-text-masthead: clamp(44px, 7vw, 82px);  --hs-lead-masthead: 0.9;
   --hs-text-lead: clamp(30px, 4.3vw, 50px);    --hs-lead-lead: 1.04;
-  --hs-text-side: 23px;                        --hs-lead-side: 1.1;
-  --hs-text-poster: 19px;                      --hs-lead-poster: 1.12;
+  --hs-text-side: 21px;                        --hs-lead-side: 1.2;
+  --hs-text-poster: 18.5px;                    --hs-lead-poster: 1.2;
   --hs-text-reading: 16.5px;                   --hs-lead-reading: 1.55;  /* the detail panel's summary */
-  --hs-text-row: 15px;                         --hs-lead-row: 1.3;
+  --hs-text-row: 16px;                         --hs-lead-row: 1.3;
   --hs-text-rest: 14px;                        --hs-lead-rest: 1.35;
-  --hs-text-summary: 12.5px;                   --hs-lead-summary: 1.45;  /* a poster's summary */
+  --hs-text-summary: 13.5px;                   --hs-lead-summary: 1.45;  /* a poster's summary */
   --hs-text-label: 12px;                       /* section labels, mono */
-  --hs-text-meta: 11px;                        /* source, age, score, mono */
+  --hs-text-meta: 12px;                        /* source, age, score, mono */
   --hs-measure: 66ch;
 
   /* Space: 4px steps */
