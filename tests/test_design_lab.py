@@ -59,6 +59,32 @@ class DesignLabTests(unittest.TestCase):
         inks = set(re.findall(r"ink: '([^']+)'", source))
         self.assertEqual(inks, {'orange', 'blue', 'olive', 'char'})
 
+    def test_every_category_picture_is_a_line_generator(self):
+        generators = (ROOT / 'static' / 'js' / 'gfx' / 'generators.js').read_text()
+        defined = dict(re.findall(r"^  ([a-z]+): \{\n(?:.*\n)*?    family: '(line|dot)'", generators, re.M))
+        self.assertEqual(len(defined), 12)
+        source = (ROOT / 'static' / 'js' / 'design' / 'categories.js').read_text()
+        used = re.findall(r"generator: '([^']+)'", source)
+        self.assertGreaterEqual(len(used), 16)  # 15 categories and the fallback
+        for name in used:
+            self.assertEqual(defined.get(name), 'line', name)
+
+    def test_motion_modules_resolve(self):
+        """Every relative import in the lab's modules points at a real file."""
+        static = ROOT / 'static'
+        modules = [static / 'js' / 'lab-gfx.js', *sorted((static / 'js' / 'gfx').glob('*.js'))]
+        for module in modules:
+            for target in re.findall(r"from '(\.[^']+)'", module.read_text()):
+                self.assertTrue((module.parent / target).resolve().is_file(), f'{module.name}: {target}')
+        for licence in ('anime/LICENSE.md', 'paper-shaders/LICENSE', 'paper-shaders/NOTICE'):
+            self.assertTrue((static / 'vendor' / licence).is_file(), licence)
+
+    def test_lab_loads_the_motion_module(self):
+        body = app.app.test_client().get('/lab').get_data(as_text=True)
+        self.assertIn('type="module" src="/static/js/lab-gfx.js"', body)
+        for anchor in ('id="generators"', 'id="motion"', 'id="stillBtn"'):
+            self.assertIn(anchor, body)
+
 
 if __name__ == '__main__':
     unittest.main()

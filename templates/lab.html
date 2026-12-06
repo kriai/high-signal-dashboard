@@ -37,10 +37,17 @@
         </div>
         <div class="lab-mast__info">
             <span>Design system · work in progress · not linked from the app</span>
+            <div class="lab-mast__tools">
+            <button class="lab-btn hs-cut-sm" id="stillBtn" type="button" aria-pressed="false"
+                    title="Show what readers who ask for reduced motion see">
+                <svg class="hs-symbol" aria-hidden="true"><use data-sym="ui-hide"/></svg>
+                <span>Reduced motion</span>
+            </button>
             <button class="lab-btn hs-cut-sm" id="themeBtn" type="button">
                 <svg class="hs-symbol" aria-hidden="true"><use data-sym="ui-theme"/></svg>
                 <span id="themeLabel">Dark</span>
             </button>
+            </div>
         </div>
         <nav class="lab-tabs" aria-label="Sections">
             <a class="lab-tab hs-cut-sm" href="#direction">Direction <span>01</span></a>
@@ -48,6 +55,8 @@
             <a class="lab-tab hs-cut-sm" href="#type">Type <span>03</span></a>
             <a class="lab-tab hs-cut-sm" href="#symbols">Symbols <span>04</span></a>
             <a class="lab-tab hs-cut-sm" href="#shape">Shape <span>05</span></a>
+            <a class="lab-tab hs-cut-sm" href="#generators">Generators <span>06</span></a>
+            <a class="lab-tab hs-cut-sm" href="#motion">Motion <span>07</span></a>
             <span class="lab-tabs__fill hs-cut-sm"></span>
         </nav>
     </header>
@@ -184,9 +193,119 @@
                 </figure>
             </div>
         </section>
+        <!-- 06 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="generators" aria-labelledby="generators-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="generators-h">Generators</h2><span class="hs-seclabel__leader"></span><span>06</span></div>
+
+            <div class="lab-bench">
+                <div class="lab-bench__stage hs-cut hs-inked hs-ink-orange" id="benchStage">
+                    <div class="hs-frame lab-bench__frame"><span class="hs-frame__ticks"></span><div class="lab-bench__art" id="benchArt"></div></div>
+                    <p class="lab-bench__caption" id="benchCaption"></p>
+                </div>
+                <form class="lab-bench__controls" id="benchControls" onsubmit="return false">
+                    <fieldset class="lab-field">
+                        <legend>Generator</legend>
+                        <div class="lab-genpick" id="genPick" role="radiogroup" aria-label="Generator"></div>
+                    </fieldset>
+                    <div class="lab-ranges" id="benchRanges"></div>
+                    <div class="lab-field lab-field--row">
+                        <label for="benchSeed">Seed</label>
+                        <input class="lab-input hs-cut-sm" id="benchSeed" type="number" min="0" step="1" value="1">
+                        <button class="lab-btn hs-cut-sm" type="button" id="benchReseed">New seed</button>
+                    </div>
+                    <div class="lab-field lab-field--row">
+                        <span class="lab-field__name">State</span>
+                        <div class="lab-seg" role="radiogroup" aria-label="State" id="benchState">
+                            <button type="button" role="radio" aria-checked="true" data-v="static">Still</button>
+                            <button type="button" role="radio" aria-checked="false" data-v="running">Running</button>
+                            <button type="button" role="radio" aria-checked="false" data-v="paused">Paused</button>
+                        </div>
+                    </div>
+                    <div class="lab-field lab-field--row">
+                        <span class="lab-field__name">Ink</span>
+                        <div class="lab-seg" role="radiogroup" aria-label="Ink" id="benchInk">
+                            <button type="button" role="radio" aria-checked="false" data-v="paper">Paper</button>
+                            <button type="button" role="radio" aria-checked="true" data-v="orange">Orange</button>
+                            <button type="button" role="radio" aria-checked="false" data-v="blue">Blue</button>
+                            <button type="button" role="radio" aria-checked="false" data-v="olive">Olive</button>
+                            <button type="button" role="radio" aria-checked="false" data-v="char">Charcoal</button>
+                        </div>
+                    </div>
+                    <div class="lab-field lab-field--row">
+                        <button class="lab-btn lab-btn--solid hs-cut-sm" type="button" id="benchDraw">Draw in</button>
+                        <button class="lab-btn hs-cut-sm" type="button" id="benchReset">Reset</button>
+                    </div>
+                </form>
+            </div>
+
+            <h3 class="lab-h3">All twelve <span class="lab-h3__note">point at one to run it; click to open it above</span></h3>
+            <div class="lab-gens" id="genGrid"></div>
+
+            <h3 class="lab-h3">Same story, same picture <span class="lab-h3__note" id="platesNote">today's top stories, pictured by their category's generator and seeded with the story's id</span></h3>
+            <div class="lab-plates" id="plates"></div>
+        </section>
+
+        <!-- 07 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="motion" aria-labelledby="motion-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="motion-h">Motion</h2><span class="hs-seclabel__leader"></span><span>07</span></div>
+            <p class="lab-cap lab-lede">Each demo plays when it first scrolls into view; Replay runs it again. Switch on Reduced motion in the masthead to see the still versions readers get when they ask for less motion.</p>
+
+            <div class="lab-demos">
+                <article class="lab-demo lab-demo--wide">
+                    <header class="lab-demo__head"><h3><span>01</span>Masthead band</h3>
+                        <button class="lab-btn hs-cut-sm" type="button" id="bandToggle">Pause</button></header>
+                    <div class="lab-demo__stage lab-demo__band" id="demoBand"></div>
+                    <p class="lab-cap">The only continuous motion on a page. A shader on Paper Shaders' renderer; it stops off screen, in background tabs and under reduced motion.</p>
+                </article>
+
+                <article class="lab-demo lab-demo--wide">
+                    <header class="lab-demo__head"><h3><span>02</span>Lead picture</h3>
+                        <button class="lab-btn hs-cut-sm" type="button" data-replay="lead">Replay</button></header>
+                    <div class="lab-demo__stage lab-demo-leadrow">
+                        <div class="lab-demo-lead hs-cut hs-inked" id="demoLead"><span class="lab-demo-lead__tag" id="demoLeadTag"></span><div class="lab-demo-lead__art" id="demoLeadArt"></div></div>
+                        <div class="lab-demo-leadtext"><h4 id="demoLeadTitle"><span class="lab-cap">Headline from the feed</span></h4><p class="lab-demo-leadtext__meta" id="demoLeadMeta"></p></div>
+                    </div>
+                    <p class="lab-cap">Lines draw in one after another, then the picture drifts slowly. It sits beside the headline, never behind it.</p>
+                </article>
+
+                <article class="lab-demo lab-demo--wide">
+                    <header class="lab-demo__head"><h3><span>03</span>Top picks arrive</h3>
+                        <button class="lab-btn hs-cut-sm" type="button" data-replay="posters">Replay</button></header>
+                    <div class="lab-demo__stage lab-demo-posters" id="demoPosters"></div>
+                    <p class="lab-cap">Posters lift in a beat apart and their marks draw themselves. Pointing at one turns its mark a little.</p>
+                </article>
+
+                <article class="lab-demo">
+                    <header class="lab-demo__head"><h3><span>04</span>Section label</h3>
+                        <button class="lab-btn hs-cut-sm" type="button" data-replay="ripple">Replay</button></header>
+                    <div class="lab-demo__stage lab-demo__center">
+                        <div class="hs-seclabel lab-demo-label"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                            <span>Top picks</span><span class="lab-leader" id="demoLeader"></span><span>#4–8</span></div>
+                    </div>
+                    <p class="lab-cap">The dotted leader ripples once, left to right, when the section appears.</p>
+                </article>
+
+                <article class="lab-demo">
+                    <header class="lab-demo__head"><h3><span>05</span>Loading</h3>
+                        <button class="lab-btn hs-cut-sm" type="button" id="loadingToggle">Show loaded</button></header>
+                    <div class="lab-demo__stage" id="demoLoading"></div>
+                    <p class="lab-cap">While the feed loads, placeholders are a slow dot-matrix wave rather than grey blocks.</p>
+                </article>
+
+                <article class="lab-demo lab-demo--wide">
+                    <header class="lab-demo__head"><h3><span>06</span>Why this score</h3>
+                        <button class="lab-btn hs-cut-sm" type="button" data-replay="score">Replay</button></header>
+                    <div class="lab-demo__stage" id="demoScore"></div>
+                    <p class="lab-cap">The breakdown for today's top story, from the feed. Bars grow in order. The one place numbers move, and they are real.</p>
+                </article>
+            </div>
+        </section>
     </main>
 
     <script src="{{ url_for('static', filename='js/design/categories.js') }}"></script>
     <script type="module" src="{{ url_for('static', filename='js/lab.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/lab-gfx.js') }}"></script>
 </body>
 </html>

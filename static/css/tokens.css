@@ -179,3 +179,12 @@
     --hs-stagger: 0ms;
   }
 }
+
+/* == Generated graphics ==================================================
+   A mounted graphic fills its host. Line art is a square SVG; dot art is a
+   canvas at whatever shape the host is. Solid dots in line art scale about
+   their own centre when they fade in. */
+.hs-gfx { display: block; width: 100%; height: 100%; }
+.hs-gfx--line { overflow: visible; }
+.hs-gfx--line circle[stroke='none'] { transform-box: fill-box; transform-origin: center; }
+[data-paper-shader] { position: relative; }
