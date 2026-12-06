@@ -1,0 +1,181 @@
+/* ---------------------------------------------------------------------------
+   High Signal design tokens: the "Ink Plate x Field Manual" direction.
+
+   Warm paper ground, one ink per category, cut-corner cards on tight seams.
+   Everything here is prefixed --hs- so it can sit beside park.css while the
+   app is still on the old system; /lab is the only page that loads it today.
+
+   Contrast is checked live on /lab (section 02), in both themes. The rules
+   the numbers below were chosen to meet:
+
+     - Body and meta text clear 4.5:1 on paper AND on sand.
+     - Accent fills are fills. Text in an accent colour uses its -text
+       variant, never the fill: Signal Orange is 2.4:1 on paper.
+     - Text on an inked card is the card's full --hs-on-fill colour. Quieter
+       text on a card changes font (mono, smaller), not opacity, so it keeps
+       the card's contrast.
+     - Blue is #0759C8, not the brief's #0869E8: light text on #0869E8 is
+       4.39:1, just under AA. The difference is barely visible.
+--------------------------------------------------------------------------- */
+
+:root,
+[data-theme='light'] {
+  /* Grounds */
+  --hs-paper: #F0EADC;      /* page */
+  --hs-sand: #E5DDCD;       /* quiet cards, fields, the tab rail */
+  --hs-ink: #222222;        /* text, rules, the open tab */
+  --hs-on-ink: #F0EADC;
+  --hs-muted: #625D52;      /* meta on paper and sand: 5.46 / 4.85 */
+  --hs-line: rgba(34, 34, 34, 0.16);
+
+  /* Category inks: fill + the text that sits on it */
+  --hs-orange: #FF7138;   --hs-on-orange: #222222;   /* 5.81 */
+  --hs-blue: #0759C8;     --hs-on-blue: #F3F0E7;     /* 5.63 */
+  --hs-olive: #8F9D77;    --hs-on-olive: #222222;    /* 5.50 */
+  --hs-char: #2A2927;     --hs-on-char: #F3F0E7;     /* 12.75 */
+
+  /* Accent colours when they have to be text on paper */
+  --hs-orange-text: #A8401A;  /* 5.13 */
+  --hs-blue-text: #0759C8;    /* 5.35 */
+  --hs-olive-text: #566241;   /* 5.44 */
+  --hs-anno: #0759C8;         /* the masthead info line and halftone band */
+}
+
+[data-theme='dark'] {
+  --hs-paper: #181817;
+  --hs-sand: #262522;
+  --hs-ink: #ECE7DA;
+  --hs-on-ink: #181817;
+  --hs-muted: #9C968A;      /* 6.04 / 5.21 */
+  --hs-line: rgba(236, 231, 218, 0.14);
+
+  --hs-char: #3A3935;     --hs-on-char: #ECE7DA;     /* 9.36 */
+
+  --hs-orange-text: #FF8A57;  /* 7.64 */
+  --hs-blue-text: #6FA6FF;    /* 7.25 */
+  --hs-olive-text: #A9B78F;   /* 8.34 */
+  --hs-anno: #6FA6FF;
+}
+
+:root {
+  /* Type: an editorial serif for headlines, a sans for everything scanned,
+     a mono for metadata and machine labels. Instrument Serif has one weight,
+     so its hierarchy is size and italics only. */
+  --hs-font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --hs-font-ui: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --hs-font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Sizes step down with rank and never back up. Each pairs with a leading. */
+  --hs-text-masthead: clamp(44px, 7vw, 82px);  --hs-lead-masthead: 0.9;
+  --hs-text-lead: clamp(30px, 4.3vw, 50px);    --hs-lead-lead: 1.04;
+  --hs-text-side: 23px;                        --hs-lead-side: 1.1;
+  --hs-text-poster: 19px;                      --hs-lead-poster: 1.12;
+  --hs-text-reading: 16.5px;                   --hs-lead-reading: 1.55;  /* the detail panel's summary */
+  --hs-text-row: 15px;                         --hs-lead-row: 1.3;
+  --hs-text-rest: 14px;                        --hs-lead-rest: 1.35;
+  --hs-text-summary: 12.5px;                   --hs-lead-summary: 1.45;  /* a poster's summary */
+  --hs-text-label: 12px;                       /* section labels, mono */
+  --hs-text-meta: 11px;                        /* source, age, score, mono */
+  --hs-measure: 66ch;
+
+  /* Space: 4px steps */
+  --hs-space-1: 4px;  --hs-space-2: 8px;  --hs-space-3: 12px; --hs-space-4: 16px;
+  --hs-space-5: 24px; --hs-space-6: 32px; --hs-space-7: 48px; --hs-space-8: 64px;
+
+  /* Shape: sharp by default; cards and controls lose their corners */
+  --hs-seam: 2px;           /* the gap between cut-corner cards */
+  --hs-cut: 12px;           /* cards */
+  --hs-cut-sm: 7px;         /* controls and small cards */
+  --hs-rule: 1px;
+  --hs-rule-strong: 1.5px;
+
+  /* Motion: slow, precise. Phase 2 adds the generators that use these. */
+  --hs-ease: cubic-bezier(0.2, 0, 0, 1);
+  --hs-ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --hs-dur-fast: 160ms;
+  --hs-dur: 320ms;
+  --hs-dur-reveal: 900ms;
+  --hs-dur-drift: 24s;
+  --hs-stagger: 70ms;
+}
+
+/* == Utilities ============================================================ */
+
+.hs-cut {
+  clip-path: polygon(var(--hs-cut) 0, calc(100% - var(--hs-cut)) 0, 100% var(--hs-cut),
+    100% calc(100% - var(--hs-cut)), calc(100% - var(--hs-cut)) 100%, var(--hs-cut) 100%,
+    0 calc(100% - var(--hs-cut)), 0 var(--hs-cut));
+}
+
+.hs-cut-sm {
+  clip-path: polygon(var(--hs-cut-sm) 0, calc(100% - var(--hs-cut-sm)) 0, 100% var(--hs-cut-sm),
+    100% calc(100% - var(--hs-cut-sm)), calc(100% - var(--hs-cut-sm)) 100%, var(--hs-cut-sm) 100%,
+    0 calc(100% - var(--hs-cut-sm)), 0 var(--hs-cut-sm));
+}
+
+/* One ink per category. The class names the ink; which category gets which
+   ink lives in static/js/design/categories.js. */
+.hs-ink-orange { --hs-fill: var(--hs-orange); --hs-on-fill: var(--hs-on-orange); --hs-fill-text: var(--hs-orange-text); }
+.hs-ink-blue   { --hs-fill: var(--hs-blue);   --hs-on-fill: var(--hs-on-blue);   --hs-fill-text: var(--hs-blue-text); }
+.hs-ink-olive  { --hs-fill: var(--hs-olive);  --hs-on-fill: var(--hs-on-olive);  --hs-fill-text: var(--hs-olive-text); }
+.hs-ink-char   { --hs-fill: var(--hs-char);   --hs-on-fill: var(--hs-on-char);   --hs-fill-text: var(--hs-ink); }
+
+.hs-inked { background: var(--hs-fill); color: var(--hs-on-fill); }
+.hs-sanded { background: var(--hs-sand); color: var(--hs-ink); }
+
+.hs-symbol {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  overflow: visible;
+}
+
+/* ◇ Label ············ range */
+.hs-seclabel {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-3);
+  font-family: var(--hs-font-mono);
+  font-size: var(--hs-text-label);
+}
+
+.hs-seclabel__leader {
+  flex: 1;
+  height: 2px;
+  background-image: radial-gradient(circle, currentColor 1px, transparent 1.2px);
+  background-size: 6px 2px;
+  opacity: 0.5;
+}
+
+/* A picture held in four corner ticks over a dot grid. */
+.hs-frame {
+  position: relative;
+  padding: 9%;
+  background-image: radial-gradient(color-mix(in oklab, currentColor 24%, transparent) 1px, transparent 1.3px);
+  background-size: 7px 7px;
+}
+
+.hs-frame::before,
+.hs-frame::after,
+.hs-frame > .hs-frame__ticks::before,
+.hs-frame > .hs-frame__ticks::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: var(--hs-rule-strong) solid currentColor;
+}
+
+.hs-frame::before { left: 9px; top: 9px; border-right: 0; border-bottom: 0; }
+.hs-frame::after { right: 9px; top: 9px; border-left: 0; border-bottom: 0; }
+.hs-frame > .hs-frame__ticks::before { left: 9px; bottom: 9px; border-right: 0; border-top: 0; }
+.hs-frame > .hs-frame__ticks::after { right: 9px; bottom: 9px; border-left: 0; border-top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hs-dur-fast: 0ms;
+    --hs-dur: 0ms;
+    --hs-dur-reveal: 0ms;
+    --hs-stagger: 0ms;
+  }
+}

@@ -559,6 +559,12 @@ def index():
     return render_template('index.html')
 
 
+# The design system's specimen page. Not linked from the app.
+@app.route('/lab')
+def lab():
+    return render_template('lab.html')
+
+
 # == Feed =====================================================================
 
 @app.route('/api/feed')
