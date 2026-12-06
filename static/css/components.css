@@ -495,7 +495,52 @@ select.hs-input {
 .hs-pin { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .hs-pin .hs-symbol { width: 18px; height: 18px; }
 .hs-pin[aria-pressed='true'] { background: var(--hs-on-fill, var(--hs-ink)); color: var(--hs-fill, var(--hs-paper)); }
-.hs-topic .hs-list { padding-top: var(--hs-space-1); }
+/* One card: the ink header cut at its top corners, the body at its bottom
+   ones. The body is sand washed with the topic's ink, with the ink running
+   down its leading edge, so the rows read as the header's own. */
+.hs-topic__head {
+  clip-path: polygon(var(--hs-cut) 0, calc(100% - var(--hs-cut)) 0, 100% var(--hs-cut), 100% 100%, 0 100%, 0 var(--hs-cut));
+}
+.hs-topic__body {
+  padding: var(--hs-space-1) 0 var(--hs-space-3);
+  background: color-mix(in oklab, var(--hs-fill) 7%, var(--hs-sand));
+  box-shadow: inset 4px 0 0 var(--hs-fill);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hs-cut)), calc(100% - var(--hs-cut)) 100%, var(--hs-cut) 100%, 0 calc(100% - var(--hs-cut)));
+}
+.hs-topic .hs-list { padding: 0 var(--hs-space-4) 0 calc(var(--hs-space-4) + 4px); background: none; }
+/* The wash costs a little contrast, so the meta takes the full muted ink. */
+.hs-topic .hs-item .hs-meta { color: var(--hs-muted); }
+.hs-topic .hs-item[data-selected='true']::before { left: calc(-1 * var(--hs-space-4) - 4px); width: 4px; background: var(--hs-ink); }
+.hs-topic__body > .hs-more { margin: 0 0 0 calc(var(--hs-space-4) + 4px); }
+
+/* == Latest: story cards ==================================================
+   Each story is its own small cut card with its category's ink as a tab
+   holding the category's mark. Cards sit 2px apart, like the posters. */
+.hs-feed { display: grid; gap: var(--hs-seam); margin: 0; padding: 0; list-style: none; }
+.hs-item--card {
+  grid-template-columns: 44px 30px minmax(0, 1fr) auto;
+  padding: var(--hs-space-3) var(--hs-space-3) var(--hs-space-3) 0;
+  border-top: 0;
+  background: var(--hs-sand);
+  transition: background-color var(--hs-dur-fast) var(--hs-ease);
+}
+.hs-item--card:hover { background: color-mix(in oklab, var(--hs-ink) 5%, var(--hs-sand)); }
+.hs-item__tab {
+  align-self: stretch;
+  display: grid;
+  place-items: start center;
+  grid-row: 1;
+  margin: calc(-1 * var(--hs-space-3)) 0;
+  padding-top: calc(var(--hs-space-3) + 1px);
+  background: var(--hs-fill);
+  color: var(--hs-on-fill);
+}
+.hs-item__tab .hs-symbol { width: 20px; height: 20px; }
+.hs-item--card[data-read='true'] .hs-item__tab { background: color-mix(in oklab, var(--hs-fill) 35%, var(--hs-sand)); color: var(--hs-ink); }
+.hs-item--card[data-selected='true']::before { display: none; }
+/* An outline would be clipped by the cut, so selection deepens the card. */
+.hs-item--card[data-selected='true'] { background: color-mix(in oklab, var(--hs-ink) 10%, var(--hs-sand)); }
+.hs-item--card > .hs-detail { margin: var(--hs-space-3) calc(-1 * var(--hs-space-3)) calc(-1 * var(--hs-space-3)) 0; }
 
 /* replaces .more */
 .hs-more {
@@ -785,6 +830,8 @@ html[data-theme-switching]::view-transition-new(root) { animation: hs-theme-wipe
   .hs-topic__head { grid-template-columns: auto minmax(0, 1fr) auto auto; padding-block: var(--hs-space-3); }
   .hs-topic__art { display: none; }
   .hs-keys__row { grid-template-columns: 96px 1fr; }
+  .hs-item--card { grid-template-columns: 34px 26px minmax(0, 1fr) auto; column-gap: var(--hs-space-2); }
+  .hs-item__tab .hs-symbol { width: 16px; height: 16px; }
   .hs-ownerbar, .hs-addsource__form, .hs-selectorbox__grid { grid-template-columns: minmax(0, 1fr); }
   .hs-candidate__top { flex-direction: column; align-items: stretch; }
 }

@@ -788,10 +788,14 @@
   function renderRow(article, query, options) {
     var opts = options || {};
     var read = isRead(article.id);
-    return '<li' + storyAttrs(article,
-        'hs-item' + (opts.plain ? ' hs-item--plain' : '') + ' ' + inkClass(categoryOf(article))) + '>' +
+    var category = categoryOf(article);
+    var variant = opts.card ? ' hs-item--card hs-cut-sm' : (opts.plain ? ' hs-item--plain' : '');
+    return '<li' + storyAttrs(article, 'hs-item' + variant + ' ' + inkClass(category)) + '>' +
+      // A card wears its category as an ink tab with the category's mark.
+      (opts.card ? '<span class="hs-item__tab" aria-hidden="true">' +
+        icon(categoryStyle(category).symbol) + '</span>' : '') +
       scoreButton(article, 'hs-item__score') +
-      (opts.plain ? '' : '<span class="hs-swatch" aria-hidden="true"></span>') +
+      (opts.plain || opts.card ? '' : '<span class="hs-swatch" aria-hidden="true"></span>') +
       '<div>' +
         '<h3 class="hs-item__title">' + storyLink(article, query) + '</h3>' +
         '<p class="hs-meta">' + metaLine([opts.meta || '', staleNote(article)]) +
@@ -952,6 +956,7 @@
   function renderWorth(article, query, withTopic) {
     return renderRow(article, query, {
       withNew: true,
+      card: withTopic,
       meta: metaLine([metaSource(article), withTopic ? metaTopic(article) : '',
                       metaAge(article), withTopic ? metaAlso(article) : ''])
     });
@@ -1056,7 +1061,7 @@
     return groups.map(function (group) {
       return '<section class="hs-band hs-band--day">' +
         bandHead(group.label, plural(group.articles.length, 'story', 'stories')) +
-        '<ol class="hs-list hs-cut">' + group.articles.map(function (article) {
+        '<ol class="hs-feed">' + group.articles.map(function (article) {
           return renderWorth(article, query, true);
         }).join('') + '</ol>' +
       '</section>';
@@ -1092,19 +1097,23 @@
 
     return '<section class="hs-topic hs-ink-' + style.ink + '" id="topic-' + slug(group.name) + '"' +
       ' data-name="' + name + '" aria-labelledby="topic-title-' + slug(group.name) + '">' +
-      '<header class="hs-topic__head hs-cut hs-inked">' +
+      '<header class="hs-topic__head hs-inked">' +
         icon(style.symbol, 'hs-topic__mark') +
         '<h2 class="hs-topic__title" id="topic-title-' + slug(group.name) + '">' + name + '</h2>' +
         '<div class="hs-topic__art"' + pictureAttrs(group.name, group.name) + '></div>' +
         pinButton(group.name) +
         '<span class="hs-topic__count">' + plural(group.articles.length, 'article') + '</span>' +
       '</header>' +
-      '<ol class="hs-list">' + rows.map(function (article) {
-        return renderRow(article, query, {
-          plain: true,
-          meta: metaLine([metaSource(article), metaAge(article), metaAlso(article)])
-        });
-      }).join('') + '</ol>' + more +
+      // The header and its rows are one card: the header is cut at the top,
+      // the body at the bottom, and the topic's ink runs down the body's edge.
+      '<div class="hs-topic__body">' +
+        '<ol class="hs-list">' + rows.map(function (article) {
+          return renderRow(article, query, {
+            plain: true,
+            meta: metaLine([metaSource(article), metaAge(article), metaAlso(article)])
+          });
+        }).join('') + '</ol>' + more +
+      '</div>' +
     '</section>';
   }
 
