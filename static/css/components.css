@@ -377,7 +377,11 @@ select.hs-input {
 .hs-item--plain { grid-template-columns: 30px minmax(0, 1fr) auto; }
 .hs-item .hs-swatch { align-self: center; transform: translateY(-5px); }
 .hs-item__score { font: 500 12px/1 var(--hs-font-mono); color: var(--hs-muted); }
-.hs-item__title { margin: 0 0 4px; font: 500 var(--hs-text-row)/var(--hs-lead-row) var(--hs-font-ui); }
+/* The headline is semibold and the meta a step lighter, so in a long list
+   the eye lands on headlines and reads the meta only when it wants it. */
+.hs-item__title { margin: 0 0 6px; font: 600 var(--hs-text-row)/var(--hs-lead-row) var(--hs-font-ui); letter-spacing: -0.005em; }
+.hs-item .hs-meta { color: var(--hs-muted-soft); }
+.hs-item[data-read='true'] .hs-item__title { font-weight: 500; }
 .hs-item__tools { display: flex; gap: 2px; opacity: 0; transition: opacity var(--hs-dur-fast) var(--hs-ease); }
 .hs-item:hover .hs-item__tools,
 .hs-item:focus-within .hs-item__tools,

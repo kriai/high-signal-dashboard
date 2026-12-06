@@ -26,6 +26,7 @@
   --hs-ink: #222222;        /* text, rules, the open tab */
   --hs-on-ink: #F0EADC;
   --hs-muted: #555048;      /* meta on paper and sand: 6.66 / 5.92 */
+  --hs-muted-soft: #655F54; /* meta under a list headline, a step back: 5.28 / 4.69 */
   --hs-line: rgba(34, 34, 34, 0.16);
 
   /* Category inks: fill + the text that sits on it */
@@ -48,6 +49,7 @@
   --hs-ink: #ECE7DA;
   --hs-on-ink: #181817;
   --hs-muted: #ABA597;      /* 7.24 / 6.25 */
+  --hs-muted-soft: #9C968A; /* 6.04 / 5.21 */
   --hs-line: rgba(236, 231, 218, 0.14);
 
   --hs-char: #3A3935;     --hs-on-char: #ECE7DA;     /* 9.36 */
@@ -76,7 +78,7 @@
   --hs-text-side: 21px;                        --hs-lead-side: 1.2;
   --hs-text-poster: 18.5px;                    --hs-lead-poster: 1.2;
   --hs-text-reading: 16.5px;                   --hs-lead-reading: 1.55;  /* the detail panel's summary */
-  --hs-text-row: 15.5px;                       --hs-lead-row: 1.3;
+  --hs-text-row: 16px;                         --hs-lead-row: 1.3;
   --hs-text-rest: 14px;                        --hs-lead-rest: 1.35;
   --hs-text-summary: 13.5px;                   --hs-lead-summary: 1.45;  /* a poster's summary */
   --hs-text-label: 12px;                       /* section labels, mono */

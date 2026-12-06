@@ -183,7 +183,7 @@ function renderType(samples, live) {
     ['Beside the lead', 'Newsreader 500 · 21 / 1.2', `<p class="t-side">${esc(samples.side)}</p>`],
     ['Top pick poster', 'Newsreader 500 · 18.5 / 1.2', `<p class="t-poster">${esc(samples.poster)}</p>`],
     ['Opened summary', 'Geist 400 · 16.5 / 1.55 · 66ch', `<p class="t-reading">${esc(samples.reading)}</p>`],
-    ['Worth a look', 'Geist 500 · 15.5 / 1.3', `<p class="t-row">${esc(samples.row)}</p>`],
+    ['Worth a look', 'Geist 600 · 16 / 1.3', `<p class="t-row">${esc(samples.row)}</p>`],
     ['The rest', 'Geist 400 · 14 / 1.35', `<p class="t-rest">${esc(samples.rest)}</p>`],
     ['Poster summary', 'Geist 400 · 13.5 / 1.45', `<p class="t-summary">${esc(samples.summary)}</p>`],
     ['Section label', 'Plex Mono 400 · 12', '<p class="t-label">◇ Top picks ··· #4–8</p>'],
