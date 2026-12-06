@@ -64,7 +64,7 @@ class DesignLabTests(unittest.TestCase):
     def test_every_category_picture_is_a_line_generator(self):
         generators = (ROOT / 'static' / 'js' / 'gfx' / 'generators.js').read_text()
         defined = dict(re.findall(r"^  ([a-z]+): \{\n(?:.*\n)*?    family: '(line|dot)'", generators, re.M))
-        self.assertEqual(len(defined), 12)
+        self.assertEqual(len(defined), 13)
         source = (ROOT / 'static' / 'js' / 'design' / 'categories.js').read_text()
         used = re.findall(r"generator: '([^']+)'", source)
         self.assertGreaterEqual(len(used), 16)  # 15 categories and the fallback

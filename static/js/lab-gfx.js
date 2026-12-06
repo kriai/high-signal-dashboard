@@ -1,4 +1,4 @@
-// /lab sections 06 and 07: the twelve generators and the six motion demos,
+// /lab sections 06 and 07: the thirteen generators and the six motion demos,
 // plus the masthead band. Real stories come from the same feed request as
 // the type specimen; nothing here invents a headline or a number.
 
@@ -124,7 +124,7 @@ $('#benchReset').addEventListener('click', () => {
 
 benchMount();
 
-/* == 06 All twelve ======================================================== */
+/* == 06 All thirteen ======================================================== */
 const gridArts = [];
 $('#genGrid').innerHTML = GENERATOR_NAMES.map((name, i) =>
   `<button type="button" class="lab-gen hs-cut" data-v="${name}">
