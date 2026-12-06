@@ -268,7 +268,7 @@ select.hs-input {
   align-items: baseline;
   gap: 0 6px;
   margin: 0;
-  font: var(--hs-text-meta)/1.5 var(--hs-font-mono);
+  font: var(--hs-text-meta)/1.55 var(--hs-font-mono);
   color: var(--hs-muted);
 }
 .hs-inked .hs-meta { color: var(--hs-on-fill); }
@@ -328,7 +328,7 @@ select.hs-input {
 .hs-sides { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hs-seam); margin-top: var(--hs-space-5); }
 .hs-side { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: var(--hs-space-4); padding: var(--hs-space-4) 18px; }
 .hs-side__kicker { display: flex; gap: 6px; font: var(--hs-text-meta)/1 var(--hs-font-mono); }
-.hs-side__title { margin: 10px 0; font: 400 var(--hs-text-side)/var(--hs-lead-side) var(--hs-font-display); }
+.hs-side__title { margin: 10px 0; font: 500 var(--hs-text-side)/var(--hs-lead-side) var(--hs-font-headline); }
 .hs-side__plate { aspect-ratio: 1; padding: 12px; align-self: start; background-size: 6px 6px; }
 .hs-side__plate::before,
 .hs-side__plate::after,
@@ -347,7 +347,7 @@ select.hs-input {
 .hs-poster { position: relative; display: flex; flex-direction: column; min-height: 300px; padding: var(--hs-space-4) 30px 14px var(--hs-space-4); }
 .hs-poster__glyph { width: 56px; height: 56px; }
 .hs-poster__topic { position: absolute; right: 9px; top: var(--hs-space-4); writing-mode: vertical-rl; font: 9.5px/1 var(--hs-font-mono); }
-.hs-poster__title { margin: auto 0 10px; padding-top: 18px; font: 400 var(--hs-text-poster)/var(--hs-lead-poster) var(--hs-font-display); }
+.hs-poster__title { margin: auto 0 10px; padding-top: 18px; font: 500 var(--hs-text-poster)/var(--hs-lead-poster) var(--hs-font-headline); }
 .hs-poster__summary {
   display: -webkit-box;
   margin: 0 0 12px;
@@ -484,7 +484,7 @@ select.hs-input {
   padding: 0 var(--hs-space-4);
 }
 .hs-topic__mark { width: 28px; height: 28px; }
-.hs-topic__title { margin: 0; font: 400 28px/1.05 var(--hs-font-display); }
+.hs-topic__title { margin: 0; font: 500 26px/1.1 var(--hs-font-headline); }
 .hs-topic__count { font: var(--hs-text-meta)/1 var(--hs-font-mono); }
 /* The picture has its own column, so a long topic name never runs under it. */
 .hs-topic__art { height: 80px; }
@@ -525,7 +525,7 @@ select.hs-input {
 .hs-srcgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--hs-seam); }
 .hs-srccard { display: flex; flex-direction: column; padding: var(--hs-space-4); background: var(--hs-sand); }
 .hs-srccard__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--hs-space-3); padding-bottom: var(--hs-space-3); border-bottom: var(--hs-rule-strong) solid var(--hs-ink); }
-.hs-srccard__title { margin: 0; font: 400 24px/1.05 var(--hs-font-display); }
+.hs-srccard__title { margin: 0; font: 500 21px/1.15 var(--hs-font-headline); }
 .hs-srccard__kicker { display: inline-flex; align-items: center; gap: 5px; margin: 0; font: var(--hs-text-meta)/1 var(--hs-font-mono); color: var(--hs-orange-text); white-space: nowrap; }
 .hs-srccard__kicker .hs-symbol { width: 14px; height: 14px; }
 .hs-srccard .hs-list { padding: 0; background: none; }
@@ -651,7 +651,6 @@ select.hs-input {
   background: var(--hs-paper);
   color: var(--hs-ink);
   font: var(--hs-text-row)/1.5 var(--hs-font-ui);
-  -webkit-font-smoothing: antialiased;
 }
 /* Resets carry no weight (:where), so every component's own rule wins. */
 :where(.hs-app) *, :where(.hs-app) *::before, :where(.hs-app) *::after { box-sizing: border-box; }

@@ -12,7 +12,6 @@ body {
   font-family: var(--hs-font-ui);
   font-size: var(--hs-text-row);
   line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
 }
 
 h2, h3, p, figure, dl, dd { margin: 0; }
@@ -184,10 +183,11 @@ button { font: inherit; color: inherit; }
 .lab-fail { color: var(--hs-orange-text); }
 
 /* == Type ================================================================= */
-.lab-families { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--hs-seam); margin-bottom: var(--hs-space-6); }
+.lab-families { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--hs-seam); margin-bottom: var(--hs-space-6); }
 .lab-families > div { background: var(--hs-sand); padding: var(--hs-space-4); }
 .lab-fam { font-size: 40px; line-height: 1.05; margin-bottom: var(--hs-space-3); }
 .lab-fam--display { font-family: var(--hs-font-display); }
+.lab-fam--headline { font-family: var(--hs-font-headline); font-weight: 500; font-size: 34px; }
 .lab-fam--ui { font-family: var(--hs-font-ui); font-weight: 500; font-size: 34px; }
 .lab-fam--mono { font-family: var(--hs-font-mono); font-size: 28px; }
 
@@ -204,8 +204,8 @@ button { font: inherit; color: inherit; }
 
 .t-masthead { font-family: var(--hs-font-display); font-size: var(--hs-text-masthead); line-height: var(--hs-lead-masthead); }
 .t-lead { font-family: var(--hs-font-display); font-size: var(--hs-text-lead); line-height: var(--hs-lead-lead); max-width: 24ch; }
-.t-side { font-family: var(--hs-font-display); font-size: var(--hs-text-side); line-height: var(--hs-lead-side); max-width: 34ch; }
-.t-poster { font-family: var(--hs-font-display); font-size: var(--hs-text-poster); line-height: var(--hs-lead-poster); max-width: 22ch; }
+.t-side { font-family: var(--hs-font-headline); font-weight: 500; font-size: var(--hs-text-side); line-height: var(--hs-lead-side); max-width: 34ch; }
+.t-poster { font-family: var(--hs-font-headline); font-weight: 500; font-size: var(--hs-text-poster); line-height: var(--hs-lead-poster); max-width: 22ch; }
 .t-reading { font-size: var(--hs-text-reading); line-height: var(--hs-lead-reading); max-width: var(--hs-measure); }
 .t-row { font-size: var(--hs-text-row); line-height: var(--hs-lead-row); font-weight: 500; }
 .t-rest { font-size: var(--hs-text-rest); line-height: var(--hs-lead-rest); }
@@ -301,7 +301,7 @@ button { font: inherit; color: inherit; }
 .lab-plate { padding: var(--hs-space-4); display: flex; flex-direction: column; gap: var(--hs-space-3); min-height: 320px; }
 .lab-plate__art { aspect-ratio: 1.2; padding: 4%; }
 .lab-plate__meta { display: flex; justify-content: space-between; gap: var(--hs-space-2); font-family: var(--hs-font-mono); font-size: 10.5px; border-top: var(--hs-rule-strong) dotted currentColor; padding-top: var(--hs-space-2); margin-top: auto; }
-.lab-plate h4 { font-family: var(--hs-font-display); font-weight: 400; font-size: var(--hs-text-poster); line-height: var(--hs-lead-poster); margin: 0; }
+.lab-plate h4 { font-family: var(--hs-font-headline); font-weight: 500; font-size: var(--hs-text-poster); line-height: var(--hs-lead-poster); margin: 0; }
 
 /* == 07 Demos ============================================================= */
 .lab-demos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hs-space-5) var(--hs-space-5); }
@@ -325,7 +325,7 @@ button { font: inherit; color: inherit; }
 .lab-demo-poster { padding: var(--hs-space-4); display: flex; flex-direction: column; gap: var(--hs-space-3); min-height: 270px; position: relative; }
 .lab-demo-poster__glyph { width: 60px; height: 60px; }
 .lab-demo-poster__cat { position: absolute; right: 10px; top: var(--hs-space-4); writing-mode: vertical-rl; font-family: var(--hs-font-mono); font-size: 9.5px; }
-.lab-demo-poster h4 { margin: auto 22px 0 0; font-family: var(--hs-font-display); font-weight: 400; font-size: 18px; line-height: 1.12; }
+.lab-demo-poster h4 { margin: auto 22px 0 0; font-family: var(--hs-font-headline); font-weight: 500; font-size: 18px; line-height: 1.2; }
 .lab-demo-poster__ft { display: flex; justify-content: space-between; border-top: var(--hs-rule-strong) dotted currentColor; padding-top: var(--hs-space-2); font-family: var(--hs-font-mono); font-size: 10.5px; }
 
 .lab-demo-label { width: 100%; }
