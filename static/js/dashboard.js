@@ -138,7 +138,6 @@
     'refreshFromDialog', 'viewTitle', 'catIndex',
     'catIndexNav', 'jumpBar', 'jump', 'adminToken', 'adminStatus', 'stateFile'
   ].forEach(function (id) { el[id] = document.getElementById(id); });
-  el.themeIcon = document.querySelector('[data-theme-icon]');
 
   /* == Escaping =============================================================
      Titles and links come from third-party pages, so never trust them as
@@ -627,11 +626,34 @@
     });
   }
 
-  /* == Rendering =========================================================== */
+  /* == Rendering ===========================================================
+     The markup is the design system's (static/css/components.css, hs-
+     classes; /lab section 08 shows every piece). Each renderer still says
+     exactly what it said before; only the clothes changed. Every story is
+     wearing its category's ink, mark and picture, from categories.js. */
 
-  function icon(name, className) {
-    return '<svg class="' + className + '" viewBox="0 0 24 24" aria-hidden="true">' +
-           '<use href="#i-' + name + '"/></svg>';
+  var SPRITE = document.body.dataset.sprite || '/static/symbols.svg';
+  var FALLBACK_STYLE = { ink: 'char', symbol: 'cat-other', generator: 'radial' };
+
+  function icon(id, className) {
+    return '<svg class="hs-symbol' + (className ? ' ' + className : '') + '" aria-hidden="true">' +
+           '<use href="' + SPRITE + '#' + id + '"/></svg>';
+  }
+
+  function categoryStyle(name) {
+    return window.HSDesign ? window.HSDesign.categoryStyle(name) : FALLBACK_STYLE;
+  }
+
+  function inkClass(name) {
+    return 'hs-ink-' + categoryStyle(name).ink;
+  }
+
+  // A host for a picture: app-pictures.js finds these after every render and
+  // draws the category's generator into them, seeded so a story keeps its
+  // picture. Without that module they stay empty and nothing else changes.
+  function pictureAttrs(name, seed) {
+    return ' data-gen="' + escapeHtml(categoryStyle(name).generator) + '"' +
+      ' data-seed="' + escapeHtml(seed) + '"';
   }
 
   function slug(name) {
@@ -643,34 +665,36 @@
   // one size, separated by a middle dot. The two that filter are still buttons,
   // they just do not dress like one.
   function metaLine(parts) {
-    return parts.filter(Boolean).join('<span class="row__dot" aria-hidden="true">·</span>');
+    return parts.filter(Boolean).join('<span class="hs-meta__dot" aria-hidden="true">·</span>');
   }
 
   function metaFilter(kind, value, className) {
-    return '<button type="button" tabindex="-1" class="' + className +
+    return '<button type="button" tabindex="-1" class="hs-textbtn' +
+      (className ? ' ' + className : '') +
       '" data-act="filter-' + kind + '" data-value="' + escapeHtml(value) +
       '" title="Show only ' + escapeHtml(value) + '">' + escapeHtml(value) + '</button>';
   }
 
   function metaSource(article) {
-    return metaFilter('source', article.source, 'row__source');
+    return metaFilter('source', article.source, '');
   }
 
   function metaTopic(article) {
-    return metaFilter('category', categoryOf(article), 'row__topic');
+    return metaFilter('category', categoryOf(article), '');
   }
 
-  function metaAge(article) {
+  function metaAge(article, ago) {
     var age = ageOf(article);
     if (!age.text) return '';
-    return '<span class="row__age' + (age.estimated ? ' row__age--est' : '') +
-      '" title="' + escapeHtml(age.title) + '">' + escapeHtml(age.text) + '</span>';
+    var text = ago && /^\d+(m|h|d|w|mo)$/.test(age.text) ? age.text + ' ago' : age.text;
+    return '<span' + (age.estimated ? ' class="hs-meta__est"' : '') +
+      ' title="' + escapeHtml(age.title) + '">' + escapeHtml(text) + '</span>';
   }
 
   function metaAlso(article) {
     var also = article.also_in || [];
     if (!also.length) return '';
-    return '<span class="row__also" title="Also carried by ' +
+    return '<span title="Also carried by ' +
       escapeHtml(also.join(', ')) + '">+' + also.length + '</span>';
   }
 
@@ -678,33 +702,37 @@
   // hundred rows, five tab stops each would put the app's own controls hundreds
   // of presses away; the keyboard reaches these through j/k plus x, m and
   // Space instead, and the search box filters by source name as well.
-  function iconButton(action, iconName, label, pressed) {
-    return '<button type="button" tabindex="-1" class="row__icon" data-act="' + action + '"' +
-      (pressed === undefined ? '' : ' aria-pressed="' + (pressed ? 'true' : 'false') + '"') +
+  function iconButton(action, iconId, label) {
+    return '<button type="button" tabindex="-1" class="hs-rowbtn" data-act="' + action + '"' +
       ' title="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '">' +
-      icon(iconName, '') + '</button>';
+      icon(iconId) + '</button>';
   }
 
   function renderScoreBreakdown(article) {
     var reasons = article.score_reasons || [];
     if (!reasons.length) {
-      return '<p class="detail__empty">This headline was cached before scores '
+      return '<p class="hs-detail__empty">This headline was cached before scores '
            + 'became itemised. It will pick up a breakdown on the next scrape.</p>';
     }
 
+    // Penalties are the only orange in the chart.
     var rows = reasons.map(function (reason) {
       var delta = reason.delta || 0;
       var sign = delta > 0 ? '+' : '';
       var width = Math.min(100, Math.abs(delta) * 1.4);
-      return '<div class="bd__row bd__row--' + (reason.kind || 'bonus') + '">' +
-        '<span class="bd__label">' + escapeHtml(reason.label) + '</span>' +
-        '<span class="bd__bar"><span style="width:' + width + '%"></span></span>' +
-        '<span class="bd__delta">' + sign + delta + '</span>' +
+      var penalty = delta < 0;
+      return '<div class="hs-bd__row" data-kind="' + escapeHtml(reason.kind || 'bonus') + '">' +
+        '<span class="hs-bd__label">' + escapeHtml(reason.label) + '</span>' +
+        '<span class="hs-bd__track"><span class="hs-bd__bar' +
+          (penalty ? ' hs-bd__bar--penalty' : '') + '" style="width:' + width + '%"></span></span>' +
+        '<span class="hs-bd__delta' + (penalty ? ' hs-bd__delta--penalty' : '') + '">' +
+          sign + delta + '</span>' +
       '</div>';
     }).join('');
 
-    return '<div class="bd">' + rows +
-      '<div class="bd__total"><span>Signal score</span><span>' +
+    return '<div class="hs-bd">' + rows +
+      '<div class="hs-bd__row hs-bd__total"><span class="hs-bd__label">Signal score</span>' +
+      '<span class="hs-bd__spacer"></span><span class="hs-bd__delta">' +
       scoreOf(article) + '</span></div></div>';
   }
 
@@ -728,20 +756,22 @@
       also.length ? 'Also carried by ' + also.join(', ') : null
     ].filter(Boolean);
 
-    return '<div class="detail">' +
-      '<p class="detail__summary">' + escapeHtml(summary) + '</p>' +
-      '<ul class="detail__facts">' + facts.map(function (fact) {
+    return '<div class="hs-detail">' +
+      '<p class="hs-detail__summary">' + escapeHtml(summary) + '</p>' +
+      '<ul class="hs-detail__facts">' + facts.map(function (fact) {
         return '<li>' + escapeHtml(fact) + '</li>';
       }).join('') + '</ul>' +
-      '<h3 class="detail__heading">Why this score</h3>' +
+      '<div class="hs-seclabel hs-detail__heading">' + icon('ui-marker', 'hs-symbol--sm') +
+        '<h3>Why this score</h3><span class="hs-seclabel__leader"></span></div>' +
       renderScoreBreakdown(article) +
-      '<div class="detail__actions">' +
-        '<a class="btn btn--solid btn--sm" href="' + escapeHtml(safeUrl(article.link)) +
+      '<div class="hs-detail__actions">' +
+        '<a class="hs-btn hs-btn--solid hs-btn--sm hs-cut-sm" href="' +
+        escapeHtml(safeUrl(article.link)) +
         '" target="_blank" rel="noopener noreferrer" data-act="open">' +
-        icon('arrow', '') + 'Open original</a>' +
-        '<button type="button" class="btn btn--ghost btn--sm" data-act="toggle-read">' +
+        icon('ui-arrow-out') + 'Open original</a>' +
+        '<button type="button" class="hs-btn hs-btn--sm hs-cut-sm" data-act="toggle-read">' +
         (isRead(article.id) ? 'Mark unread' : 'Mark read') + '</button>' +
-        '<button type="button" class="btn btn--ghost btn--sm" data-act="filter-source"' +
+        '<button type="button" class="hs-btn hs-btn--ghost hs-btn--sm hs-cut-sm" data-act="filter-source"' +
         ' data-value="' + escapeHtml(article.source) + '">Only this source</button>' +
       '</div>' +
     '</div>';
@@ -749,53 +779,38 @@
 
   // A row carries whatever context its surroundings do not, and never more than
   // one line of it. The headline is the same size in every layout; only the
-  // sentence under it changes -- source and topic in the feed, source and date
+  // sentence under it changes -- source and topic in Latest, source and date
   // inside a topic section, topic and date inside a source card, where the card
   // header has already said the publisher's name.
+  //
+  // Inside a topic or source card the card already wears the ink, so the row
+  // drops its swatch (`plain`).
   function renderRow(article, query, options) {
     var opts = options || {};
-    var score = scoreOf(article);
-    var id = escapeHtml(article.id);
-    var expanded = state.expandedId === article.id;
-    var stale = article.is_stale
-      ? '<span title="The latest source fetch failed; this is the last successful copy">stale copy</span>'
-      : '';
-
-    return '<li class="row' + (opts.className ? ' ' + opts.className : '') + '"' +
-      ' data-item data-id="' + id + '"' +
-      ' data-read="' + (isRead(article.id) ? 'true' : 'false') + '"' +
-      (state.selectedId === article.id ? ' data-selected="true"' : '') + '>' +
-      '<div class="row__line">' +
-        (opts.position
-          ? '<span class="row__pos" aria-hidden="true">' + opts.position + '</span>'
-          : '') +
-        '<div class="row__body">' +
-          '<a class="row__link" href="' + escapeHtml(safeUrl(article.link)) + '"' +
-          ' target="_blank" rel="noopener noreferrer" data-act="open">' +
-          '<span class="row__title">' + highlight(article.title, query) + '</span></a>' +
-          '<p class="row__meta">' + (opts.meta || '') +
-            ((opts.meta && stale) ? ' · ' : '') + stale + '</p>' +
-        '</div>' +
-        '<div class="row__tools">' +
-          // The score no longer wears a badge. It is the quietest thing on the
-          // line and it is still the door to its own arithmetic.
-          '<button type="button" tabindex="-1" class="row__score" data-act="expand"' +
-          ' aria-expanded="' + (expanded ? 'true' : 'false') +
-          '" title="Signal score ' + score + ' — open the breakdown"' +
-          ' aria-label="Signal score ' + score + '. Open the breakdown">' + score + '</button>' +
-          iconButton('hide', 'x', 'Hide this headline') +
-        '</div>' +
+    var read = isRead(article.id);
+    return '<li' + storyAttrs(article,
+        'hs-item' + (opts.plain ? ' hs-item--plain' : '') + ' ' + inkClass(categoryOf(article))) + '>' +
+      scoreButton(article, 'hs-item__score') +
+      (opts.plain ? '' : '<span class="hs-swatch" aria-hidden="true"></span>') +
+      '<div>' +
+        '<h3 class="hs-item__title">' + storyLink(article, query) + '</h3>' +
+        '<p class="hs-meta">' + metaLine([opts.meta || '', staleNote(article)]) +
+          (opts.withNew ? newTag(article) : '') + '</p>' +
       '</div>' +
-      (expanded ? renderDetail(article) : '') +
+      '<div class="hs-item__tools">' +
+        iconButton('toggle-read', 'ui-read', read ? 'Mark unread' : 'Mark read') +
+        iconButton('hide', 'ui-hide', 'Hide this headline') +
+      '</div>' +
+      detailFor(article) +
     '</li>';
   }
 
   /* -- Today and Latest ---------------------------------------------------
      The front page is one idea: visual weight follows rank and never goes
-     back up. The top three are a hero, then three bands, each a visible step
-     lighter than the one above -- a serif headline with its summary, a sans
-     headline with one line of meta, then a three-column index of titles.
-     Latest is the same corpus newest first, at the middle band's weight. */
+     back up. The lead is a big ink panel beside its headline, then two inked
+     cards; then three bands, each a visible step lighter than the one above
+     -- posters, a list, then a three-column index of titles. Latest is the
+     same corpus newest first, at the list's weight. */
 
   // Markup inside a textarea is parsed as text, so this decodes entities
   // (&nbsp; &amp; &#8217;) without ever building an element from the input.
@@ -820,28 +835,28 @@
     return text;
   }
 
-  function newTag(article, small) {
+  function newTag(article) {
     if (!isNew(article)) return '';
-    return '<span class="newtag' + (small ? ' newtag--sm' : '') + '"' +
-      ' title="First seen since your last visit">NEW</span>';
+    return '<span class="hs-newtag" title="First seen since your last visit">NEW</span>';
   }
 
   function staleNote(article) {
     return article.is_stale
-      ? '<span title="The latest source fetch failed; this is the last successful copy">stale copy</span>'
+      ? '<span class="hs-stale" title="The latest source fetch failed; this is the last successful copy">' +
+        icon('st-stale') + 'stale copy</span>'
       : '';
   }
 
-  // Every story on these two pages carries the same hooks as a row elsewhere:
-  // data-item for j/k, data-id for the actions, data-read for the muted title.
+  // Every story carries the same hooks: data-item for j/k, data-id for the
+  // actions, data-read for the muted title.
   function storyAttrs(article, className) {
     return ' class="' + className + '" data-item data-id="' + escapeHtml(article.id) + '"' +
       ' data-read="' + (isRead(article.id) ? 'true' : 'false') + '"' +
       (state.selectedId === article.id ? ' data-selected="true"' : '');
   }
 
-  function storyLink(article, query, className) {
-    return '<a class="' + className + '" href="' + escapeHtml(safeUrl(article.link)) + '"' +
+  function storyLink(article, query) {
+    return '<a class="hs-story__link" href="' + escapeHtml(safeUrl(article.link)) + '"' +
       ' target="_blank" rel="noopener noreferrer" data-act="open">' +
       highlight(article.title, query) + '</a>';
   }
@@ -850,7 +865,7 @@
   // arithmetic, the same as the score on every other row.
   function scoreButton(article, className) {
     var score = scoreOf(article);
-    return '<button type="button" tabindex="-1" class="' + className + '" data-act="expand"' +
+    return '<button type="button" tabindex="-1" class="hs-textbtn ' + className + '" data-act="expand"' +
       ' aria-expanded="' + (state.expandedId === article.id ? 'true' : 'false') + '"' +
       ' title="Why ' + score + '? Open the score breakdown"' +
       ' aria-label="Signal score ' + score + '. Open the breakdown">' + score + '</button>';
@@ -860,110 +875,93 @@
     return state.expandedId === article.id ? renderDetail(article) : '';
   }
 
-  function storyMeta(parts, article, small) {
-    var stale = staleNote(article);
-    return '<p class="story__meta"><span class="story__metatext">' + metaLine(parts) +
-      (stale ? '<span class="row__dot" aria-hidden="true">·</span>' + stale : '') +
-      '</span>' + (article ? newTag(article, small) : '') + '</p>';
-  }
-
-  function metaAgeAgo(article) {
-    var age = ageOf(article);
-    if (!age.text) return '';
-    var text = /^\d+(m|h|d|w|mo)$/.test(age.text) ? age.text + ' ago' : age.text;
-    return '<span class="row__age' + (age.estimated ? ' row__age--est' : '') +
-      '" title="' + escapeHtml(age.title) + '">' + escapeHtml(text) + '</span>';
+  // Cards too narrow to hold a breakdown (posters, the rest's columns) open it
+  // under their band instead, full width.
+  function bandDetail(items) {
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === state.expandedId) {
+        return '<div class="hs-band-detail" data-for="' + escapeHtml(items[i].id) + '">' +
+          renderDetail(items[i]) + '</div>';
+      }
+    }
+    return '';
   }
 
   function renderLead(article, query) {
     var score = scoreOf(article);
+    var category = categoryOf(article);
     var expanded = state.expandedId === article.id;
-    return '<article' + storyAttrs(article, 'lead') + '>' +
-      '<div class="lead__kicker">' +
-        '<span class="lead__badge">' + score + ' SIGNAL</span>' +
-        metaFilter('category', categoryOf(article), 'lead__topic') +
-      '</div>' +
-      '<h3 class="lead__title">' + storyLink(article, query, 'lead__link') + '</h3>' +
-      '<p class="lead__meta">' +
-        metaLine([metaSource(article), metaAgeAgo(article), metaAlso(article)]) +
-        (staleNote(article) ? '<span class="row__dot" aria-hidden="true">·</span>' +
-          staleNote(article) : '') +
-      '</p>' +
-      '<div class="lead__actions">' +
-        '<a class="slant slant--ink lead__btn lead__btn--read" href="' +
-        escapeHtml(safeUrl(article.link)) + '"' +
-        ' target="_blank" rel="noopener noreferrer" data-act="open">' +
-        slantShape(136, 44, 11) + 'Read story ↗</a>' +
-        '<button type="button" class="slant lead__btn lead__btn--why" data-act="expand"' +
-        ' aria-expanded="' + (expanded ? 'true' : 'false') + '">' +
-        slantShape(104, 44, 11) + 'Why ' + score + '?</button>' +
+    return '<article' + storyAttrs(article, 'hs-lead ' + inkClass(category)) + '>' +
+      '<div class="hs-lead__plate hs-cut hs-inked"' + pictureAttrs(category, article.id) + '>' +
+        '<div class="hs-lead__art"></div></div>' +
+      '<div class="hs-lead__body">' +
+        '<div class="hs-lead__kicker">' +
+          '<span class="hs-lead__badge">' + score + ' SIGNAL</span>' +
+          metaFilter('category', category, 'hs-lead__topic') +
+        '</div>' +
+        '<h3 class="hs-lead__title">' + storyLink(article, query) + '</h3>' +
+        '<p class="hs-meta">' +
+          metaLine([metaSource(article), metaAge(article, true), metaAlso(article),
+                    staleNote(article)]) +
+        '</p>' +
+        '<div class="hs-lead__actions">' +
+          '<a class="hs-btn hs-btn--solid hs-cut-sm" href="' + escapeHtml(safeUrl(article.link)) + '"' +
+          ' target="_blank" rel="noopener noreferrer" data-act="open">Read story ↗</a>' +
+          '<button type="button" class="hs-btn hs-cut-sm" data-act="expand"' +
+          ' aria-expanded="' + (expanded ? 'true' : 'false') + '">Why ' + score + '?</button>' +
+        '</div>' +
       '</div>' +
       detailFor(article) +
     '</article>';
   }
 
-  // The file-tab parallelogram behind a control: top edge shifted right by
-  // `slant`, the same lean as the view tabs. The ring is the same shape pushed
-  // 3px outward, shown only for keyboard focus.
-  function slantShape(width, height, slant) {
-    var w = width, h = height, k = slant, d = 3;
-    var s = d * Math.sqrt(h * h + k * k) / h;
-    var r = function (n) { return Math.round(n * 100) / 100; };
-    return '<svg class="slant__shape" viewBox="0 0 ' + w + ' ' + h + '"' +
-      ' preserveAspectRatio="none" aria-hidden="true">' +
-      '<path class="slant__body" d="M' + k + ' 0.75 L' + (w - 0.75) + ' 0.75 L' +
-        (w - k) + ' ' + (h - 0.75) + ' L0.75 ' + (h - 0.75) + ' Z"/>' +
-      '<path class="slant__ring" d="M' + r(k * (1 + d / h) - s) + ' ' + -d +
-        ' L' + r(w + k * d / h + s) + ' ' + -d +
-        ' L' + r(w - k - k * d / h + s) + ' ' + (h + d) +
-        ' L' + r(-k * d / h - s) + ' ' + (h + d) + ' Z"/>' +
-      '</svg>';
-  }
-
   function renderSide(article, query) {
-    return '<article' + storyAttrs(article, 'side') + '>' +
-      '<div class="side__kicker">' +
-        scoreButton(article, 'side__score') +
-        metaFilter('category', categoryOf(article), 'side__topic') +
+    var category = categoryOf(article);
+    return '<article' + storyAttrs(article, 'hs-side hs-cut hs-inked ' + inkClass(category)) + '>' +
+      '<div>' +
+        '<div class="hs-side__kicker">' +
+          scoreButton(article, 'hs-mono') + '<span aria-hidden="true">·</span>' +
+          metaFilter('category', category, '') +
+        '</div>' +
+        '<h3 class="hs-side__title">' + storyLink(article, query) + '</h3>' +
+        '<p class="hs-meta">' + metaLine([metaSource(article), metaAge(article)]) + '</p>' +
       '</div>' +
-      '<h3 class="side__title">' + storyLink(article, query, 'side__link') + '</h3>' +
-      '<p class="side__meta">' + metaLine([metaSource(article), metaAge(article)]) + '</p>' +
+      '<div class="hs-frame hs-side__plate"><span class="hs-frame__ticks"></span>' +
+        '<div class="hs-side__art"' + pictureAttrs(category, article.id) + '></div></div>' +
       detailFor(article) +
     '</article>';
   }
 
   function renderPick(article, query) {
     var summary = usableSummary(article);
-    return '<li' + storyAttrs(article, 'pick') + '>' +
-      scoreButton(article, 'pick__score') +
-      '<div class="pick__body">' +
-        '<h3 class="pick__title">' + storyLink(article, query, 'pick__link') + '</h3>' +
-        (summary ? '<p class="pick__summary">' + escapeHtml(summary) + '</p>' : '') +
-        storyMeta([metaSource(article), metaTopic(article), metaAge(article),
-                   metaAlso(article)], article) +
-        detailFor(article) +
+    var category = categoryOf(article);
+    return '<li' + storyAttrs(article, 'hs-poster hs-cut hs-inked ' + inkClass(category)) + '>' +
+      '<div class="hs-poster__glyph"' + pictureAttrs(category, article.id) + '></div>' +
+      metaFilter('category', category, 'hs-poster__topic') +
+      '<h3 class="hs-poster__title">' + storyLink(article, query) + '</h3>' +
+      (summary ? '<p class="hs-poster__summary">' + escapeHtml(summary) + '</p>' : '') +
+      '<div class="hs-poster__foot">' +
+        '<p class="hs-meta">' +
+          metaLine([metaSource(article), metaAge(article), metaAlso(article), staleNote(article)]) +
+          newTag(article) + '</p>' +
+        scoreButton(article, 'hs-poster__score') +
       '</div>' +
     '</li>';
   }
 
   function renderWorth(article, query, withTopic) {
-    return '<li' + storyAttrs(article, 'worth') + '>' +
-      scoreButton(article, 'worth__score') +
-      '<div class="worth__body">' +
-        '<h3 class="worth__title">' + storyLink(article, query, 'worth__link') + '</h3>' +
-        storyMeta([metaSource(article), withTopic ? metaTopic(article) : '',
-                   metaAge(article), withTopic ? metaAlso(article) : ''], article) +
-        detailFor(article) +
-      '</div>' +
-    '</li>';
+    return renderRow(article, query, {
+      withNew: true,
+      meta: metaLine([metaSource(article), withTopic ? metaTopic(article) : '',
+                      metaAge(article), withTopic ? metaAlso(article) : ''])
+    });
   }
 
   function renderRestItem(article, query) {
-    return '<li' + storyAttrs(article, 'restitem') + '>' +
-      scoreButton(article, 'restitem__score') +
-      '<h3 class="restitem__title">' + storyLink(article, query, 'restitem__link') + '</h3>' +
-      newTag(article, true) +
-      detailFor(article) +
+    return '<li' + storyAttrs(article, 'hs-restitem ' + inkClass(categoryOf(article))) + '>' +
+      scoreButton(article, 'hs-restitem__score') +
+      '<span class="hs-swatch" aria-hidden="true"></span>' +
+      '<h3 class="hs-restitem__title">' + storyLink(article, query) + newTag(article) + '</h3>' +
     '</li>';
   }
 
@@ -979,25 +977,26 @@
       columns.push(items.slice(cursor, cursor + size));
       cursor += size;
     }
-    return '<div class="rest">' + columns.map(function (column) {
-      return '<ol class="rest__col">' + column.map(function (article) {
+    return '<div class="hs-rest">' + columns.map(function (column) {
+      return '<ol class="hs-rest__col">' + column.map(function (article) {
         return renderRestItem(article, query);
       }).join('') + '</ol>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + bandDetail(items);
   }
 
+  // ◇ Label ······ range
   function bandHead(label, range) {
-    return '<header class="band__head">' +
-      '<h2 class="band__label">' + escapeHtml(label) + '</h2>' +
-      '<span class="band__range">' + escapeHtml(range) + '</span>' +
-      '<span class="band__rule" aria-hidden="true"></span>' +
+    return '<header class="hs-seclabel hs-bandhead">' + icon('ui-marker') +
+      '<h2>' + escapeHtml(label) + '</h2>' +
+      '<span class="hs-seclabel__leader" aria-hidden="true"></span>' +
+      '<span>' + escapeHtml(range) + '</span>' +
     '</header>';
   }
 
   function renderLoadMore(shown, total) {
     if (shown >= total) return '';
-    return '<div class="loadmore">' +
-      '<button type="button" class="pill pill--outline pill--lg" data-act="load-more">' +
+    return '<div class="hs-loadmore">' +
+      '<button type="button" class="hs-btn hs-cut-sm" data-act="load-more">' +
       'Load more · ' + shown + ' of ' + total + '</button></div>';
   }
 
@@ -1006,10 +1005,10 @@
   // to the last band and never moves a story between bands.
   function renderToday(articles, query, total) {
     var hero = articles.slice(0, HERO_SIZE);
-    var out = '<section class="hero" aria-label="Top stories">' +
+    var out = '<section class="hs-hero" aria-label="Top stories">' +
       renderLead(hero[0], query) +
       (hero.length > 1
-        ? '<div class="hero__side">' + hero.slice(1).map(function (article) {
+        ? '<div class="hs-sides">' + hero.slice(1).map(function (article) {
             return renderSide(article, query);
           }).join('') + '</div>'
         : '') +
@@ -1023,17 +1022,17 @@
       var range = '#' + band.from + (last > band.from ? '–' + last : '');
       var body;
       if (band.key === 'top') {
-        body = '<ol class="band__list">' + items.map(function (article) {
+        body = '<ol class="hs-posters hs-bare">' + items.map(function (article) {
           return renderPick(article, query);
-        }).join('') + '</ol>';
+        }).join('') + '</ol>' + bandDetail(items);
       } else if (band.key === 'worth') {
-        body = '<ol class="band__list">' + items.map(function (article) {
+        body = '<ol class="hs-list hs-cut">' + items.map(function (article) {
           return renderWorth(article, query, false);
         }).join('') + '</ol>';
       } else {
         body = renderRest(items, query);
       }
-      out += '<section class="band band--' + band.key + '">' +
+      out += '<section class="hs-band hs-band--' + band.key + '">' +
         bandHead(band.label, range) + body + '</section>';
     });
 
@@ -1055,9 +1054,9 @@
     });
 
     return groups.map(function (group) {
-      return '<section class="band band--day">' +
+      return '<section class="hs-band hs-band--day">' +
         bandHead(group.label, plural(group.articles.length, 'story', 'stories')) +
-        '<ol class="band__list">' + group.articles.map(function (article) {
+        '<ol class="hs-list hs-cut">' + group.articles.map(function (article) {
           return renderWorth(article, query, true);
         }).join('') + '</ol>' +
       '</section>';
@@ -1066,37 +1065,43 @@
 
   /* -- Categories --------------------------------------------------------- */
 
+  function pinButton(name) {
+    var pinned = isPinned(name);
+    var label = (pinned ? 'Unpin ' : 'Pin ') + name;
+    return '<button type="button" class="hs-pin" data-act="toggle-pin"' +
+      ' data-value="' + escapeHtml(name) + '" aria-pressed="' + (pinned ? 'true' : 'false') + '"' +
+      ' title="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '">' +
+      icon('ui-pin') + '</button>';
+  }
+
   // Every topic is a section on one page. Four headlines show; the rest wait
   // behind a link that opens them in place, so nothing scrolls inside anything.
   function renderTopic(group, query) {
     var open = state.openTopics[group.name] === true || Boolean(query);
     var rows = open ? group.articles : group.articles.slice(0, TOPIC_PREVIEW);
     var name = escapeHtml(group.name);
-    var pinned = isPinned(group.name);
-    var pinLabel = (pinned ? 'Unpin ' : 'Pin ') + group.name;
+    var style = categoryStyle(group.name);
 
     var more = '';
     if (!query && group.articles.length > TOPIC_PREVIEW) {
-      more = '<button type="button" class="more" data-act="expand-topic"' +
+      more = '<button type="button" class="hs-more" data-act="expand-topic"' +
         ' data-value="' + name + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
         (open ? 'Show fewer ↑' : 'Show all ' + group.articles.length + ' articles →') +
         '</button>';
     }
 
-    return '<section class="topic" id="topic-' + slug(group.name) + '"' +
+    return '<section class="hs-topic hs-ink-' + style.ink + '" id="topic-' + slug(group.name) + '"' +
       ' data-name="' + name + '" aria-labelledby="topic-title-' + slug(group.name) + '">' +
-      '<header class="topic__head">' +
-        '<h2 class="topic__title" id="topic-title-' + slug(group.name) + '">' + name + '</h2>' +
-        '<button type="button" class="topic__pin" data-act="toggle-pin"' +
-          ' data-value="' + name + '" aria-pressed="' + (pinned ? 'true' : 'false') + '"' +
-          ' title="' + escapeHtml(pinLabel) + '" aria-label="' + escapeHtml(pinLabel) + '">' +
-          icon(pinned ? 'pin-on' : 'pin', '') +
-        '</button>' +
-        '<span class="topic__count">' + plural(group.articles.length, 'article') + '</span>' +
+      '<header class="hs-topic__head hs-cut hs-inked">' +
+        icon(style.symbol, 'hs-topic__mark') +
+        '<h2 class="hs-topic__title" id="topic-title-' + slug(group.name) + '">' + name + '</h2>' +
+        '<div class="hs-topic__art"' + pictureAttrs(group.name, group.name) + '></div>' +
+        pinButton(group.name) +
+        '<span class="hs-topic__count">' + plural(group.articles.length, 'article') + '</span>' +
       '</header>' +
-      '<ol class="topic__list">' + rows.map(function (article) {
+      '<ol class="hs-list">' + rows.map(function (article) {
         return renderRow(article, query, {
-          className: 'row--topic',
+          plain: true,
           meta: metaLine([metaSource(article), metaAge(article), metaAlso(article)])
         });
       }).join('') + '</ol>' + more +
@@ -1105,24 +1110,20 @@
 
   function renderCategoryIndex(groups) {
     var links = groups.map(function (group) {
-      var name = escapeHtml(group.name);
-      var pinned = isPinned(group.name);
-      var pinLabel = (pinned ? 'Unpin ' : 'Pin ') + group.name;
-      return '<span class="catindex__row' + (pinned ? ' catindex__row--pinned' : '') + '">' +
-        '<a class="catindex__link" href="#topic-' + slug(group.name) + '">' +
-          '<span class="catindex__name">' + name + '</span>' +
-          '<span class="catindex__count">' + group.articles.length + '</span>' +
+      return '<span class="hs-catindex__row ' + inkClass(group.name) +
+        (isPinned(group.name) ? ' hs-catindex__row--pinned' : '') + '">' +
+        '<span class="hs-swatch" aria-hidden="true"></span>' +
+        '<a class="hs-catindex__link" href="#topic-' + slug(group.name) + '">' +
+          '<span>' + escapeHtml(group.name) + '</span>' +
         '</a>' +
-        '<button type="button" class="catindex__pin" data-act="toggle-pin"' +
-          ' data-value="' + name + '" aria-pressed="' + (pinned ? 'true' : 'false') + '"' +
-          ' title="' + escapeHtml(pinLabel) + '" aria-label="' + escapeHtml(pinLabel) + '">' +
-          icon(pinned ? 'pin-on' : 'pin', '') +
-        '</button>' +
+        '<span class="hs-catindex__count">' + group.articles.length + '</span>' +
+        pinButton(group.name) +
       '</span>';
     }).join('');
 
     el.catIndexNav.innerHTML =
-      '<a class="catindex__link catindex__link--all" href="#top">All categories</a>' + links;
+      '<span class="hs-catindex__row hs-catindex__row--all">' +
+      '<a class="hs-catindex__link" href="#top">All categories</a></span>' + links;
 
     el.jump.innerHTML = '<option value="top">All categories</option>' +
       groups.map(function (group) {
@@ -1140,40 +1141,36 @@
     var rows = open ? group.articles : group.articles.slice(0, SOURCE_PREVIEW);
     var name = escapeHtml(group.name);
 
-    var foot = query ? '<span class="srccard__all">All matches shown</span>'
-                     : '<span class="srccard__all">All articles shown</span>';
+    var foot = query ? '<span>All matches shown</span>' : '<span>All articles shown</span>';
     if (!query && group.articles.length > SOURCE_PREVIEW) {
-      foot = '<button type="button" class="more" data-act="expand-source"' +
+      foot = '<button type="button" class="hs-more" data-act="expand-source"' +
         ' data-value="' + name + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
         (open ? 'Show fewer ↑' : 'View all ' + group.articles.length + ' articles →') +
         '</button>';
     }
 
-    return '<section class="card srccard" id="source-' + slug(group.name) + '"' +
+    return '<section class="hs-srccard hs-cut" id="source-' + slug(group.name) + '"' +
       ' aria-labelledby="source-title-' + slug(group.name) + '">' +
-      '<header class="srccard__head">' +
-        '<h2 class="srccard__title" id="source-title-' + slug(group.name) + '">' +
+      '<header class="hs-srccard__head">' +
+        '<h2 class="hs-srccard__title" id="source-title-' + slug(group.name) + '">' +
         name + '</h2>' +
         // Nothing else, while the source is working. A green light on every one
-        // of twenty-five cards says nothing, and the count it used to sit
-        // beside is already in the footer under it -- two lines of chrome above
-        // every title to repeat what the card says twice below. What survives
-        // is the case worth reading: a source in trouble names its trouble.
+        // of twenty-five cards says nothing. What survives is the case worth
+        // reading: a source in trouble names its trouble.
         (group.health && group.health !== 'ok'
-          ? '<p class="srccard__kicker" title="' +
-            escapeHtml(healthLabel(group.health)) + '">' +
-            '<span class="dot dot--' + group.health + '"></span>' +
+          ? '<p class="hs-srccard__kicker" title="' +
+            escapeHtml(healthLabel(group.health)) + '">' + icon('st-broken') +
             '<span>' + (group.health === 'empty' ? 'no match' : 'error') +
             '</span></p>'
           : '') +
       '</header>' +
-      '<ol class="srccard__list">' + rows.map(function (article) {
+      '<ol class="hs-list">' + rows.map(function (article) {
         return renderRow(article, query, {
-          className: 'row--source',
+          plain: true,
           meta: metaLine([metaTopic(article), metaAge(article)])
         });
       }).join('') + '</ol>' +
-      '<footer class="srccard__foot">' + foot + '</footer>' +
+      '<footer class="hs-srccard__foot">' + foot + '</footer>' +
     '</section>';
   }
 
@@ -1188,18 +1185,16 @@
       ? 'Last worked ' + relativePast(parseDate(row.last_success)).replace('updated ', '')
       : 'Never returned a headline';
 
-    return '<section class="card srccard srccard--broken">' +
-      '<header class="srccard__head">' +
-        '<h2 class="srccard__title">' + escapeHtml(row.name) + '</h2>' +
-        '<p class="srccard__kicker">' +
-          '<span class="dot dot--' + row.state + '"></span>' +
-          '<span>' + escapeHtml(row.state === 'empty' ? 'no match' : 'error') +
-          '</span>' +
+    return '<section class="hs-srccard hs-srccard--broken hs-cut">' +
+      '<header class="hs-srccard__head">' +
+        '<h2 class="hs-srccard__title">' + escapeHtml(row.name) + '</h2>' +
+        '<p class="hs-srccard__kicker">' + icon('st-broken') +
+          '<span>' + escapeHtml(row.state === 'empty' ? 'no match' : 'error') + '</span>' +
         '</p>' +
       '</header>' +
-      '<div class="srccard__broken">' +
+      '<div class="hs-srccard__broken">' +
         '<p>' + escapeHtml(detail) + '</p>' +
-        '<p class="srccard__since">' + escapeHtml(since) +
+        '<p class="hs-srccard__since">' + escapeHtml(since) +
         (row.http_status ? ' · HTTP ' + row.http_status : '') + '</p>' +
       '</div>' +
     '</section>';
@@ -1212,59 +1207,44 @@
     }[state_] || state_;
   }
 
+  // Wordless: the rows are halftone dots (app-pictures.js) standing in for
+  // headlines, in the shape of the view that is loading.
   function renderSkeleton() {
-    var rows = '';
-    for (var r = 0; r < 4; r++) {
-      rows += '<div class="skeleton-row">' +
-        '<span class="skeleton skeleton--line" style="width:70%"></span>' +
-        '<span class="skeleton skeleton--subline" style="width:30%"></span>' +
-      '</div>';
+    function block(count) {
+      var rows = '';
+      for (var r = 0; r < count; r++) {
+        rows += '<div class="hs-skel__row"><span class="hs-skel__score" data-dots></span>' +
+          '<div><div class="hs-skel__line" data-dots></div>' +
+          '<div class="hs-skel__line" data-dots></div></div></div>';
+      }
+      return '<div class="hs-skel hs-cut">' + rows + '</div>';
     }
 
+    var out;
     if (state.view === 'sources') {
-      var cards = '';
-      for (var c = 0; c < 8; c++) {
-        cards += '<section class="card srccard">' +
-          '<header class="srccard__head">' +
-            '<p class="srccard__kicker"><span class="skeleton skeleton--label"></span></p>' +
-            '<span class="skeleton skeleton--title" style="width:60%"></span>' +
-          '</header>' +
-          '<div class="srccard__list">' + rows + '</div>' +
-        '</section>';
-      }
-      el.grid.innerHTML = cards;
-      return;
+      out = '<div class="hs-srcgrid">';
+      for (var c = 0; c < 6; c++) out += block(3);
+      out += '</div>';
+    } else if (state.view === 'topics') {
+      out = '';
+      for (var t = 0; t < 3; t++) out += '<section class="hs-topic">' + block(4) + '</section>';
+    } else {
+      out = block(8);
     }
-
-    if (state.view === 'topics') {
-      var topics = '';
-      for (var t = 0; t < 4; t++) {
-        topics += '<section class="topic">' +
-          '<header class="topic__head">' +
-            '<span class="skeleton skeleton--heading"></span>' +
-          '</header>' +
-          '<div class="topic__list">' + rows + '</div>' +
-        '</section>';
-      }
-      el.grid.innerHTML = topics;
-      return;
-    }
-
-    var feed = '';
-    for (var f = 0; f < 3; f++) feed += rows;
-    el.grid.innerHTML = '<section class="band band--skeleton">' +
-      '<header class="band__head"><span class="skeleton skeleton--label"></span></header>' +
-      '<div class="band__list">' + feed + '</div></section>';
+    el.grid.innerHTML = '<div class="hs-loading" aria-busy="true">' + out + '</div>';
   }
 
+  // Empty and error states: a quiet landscape drawn in the muted ink stands
+  // where the icon was, above the same words as before.
   function renderState(iconName, title, body, bodyClass, action) {
-    el.grid.innerHTML = '<div class="state">' +
-      '<span class="state__icon">' + icon(iconName, '') + '</span>' +
-      '<p class="state__title">' + escapeHtml(title) + '</p>' +
-      '<p class="state__body ' + (bodyClass || '') + '">' + escapeHtml(body) + '</p>' +
-      (action ? '<button type="button" class="btn btn--outline btn--sm" data-act="' +
+    el.grid.innerHTML = '<div class="hs-cut hs-sanded"><div class="hs-state">' +
+      '<div class="hs-state__field" data-field></div>' +
+      '<p class="hs-state__title">' + escapeHtml(title) + '</p>' +
+      '<p class="hs-state__body' + (bodyClass ? ' ' + bodyClass : '') + '">' +
+        escapeHtml(body) + '</p>' +
+      (action ? '<button type="button" class="hs-btn hs-btn--sm hs-cut-sm" data-act="' +
         action.act + '">' + escapeHtml(action.label) + '</button>' : '') +
-    '</div>';
+    '</div></div>';
   }
 
   // Today's date and nothing else. The date is the reader's, not the
@@ -1381,11 +1361,11 @@
     var pills = pillFilters();
     el.filters.hidden = pills.length === 0;
     el.filters.innerHTML = pills.map(function (pill) {
-      return '<button type="button" class="filter" data-act="drop-filter"' +
+      return '<button type="button" class="hs-filter hs-cut-sm" data-act="drop-filter"' +
         ' data-value="' + pill.kind + '" title="Remove this filter">' +
-        escapeHtml(pill.label) + icon('x', 'filter__x') + '</button>';
+        escapeHtml(pill.label) + icon('ui-close') + '</button>';
     }).join('') + (pills.length
-      ? '<button type="button" class="filter filter--clear" data-act="drop-filter"' +
+      ? '<button type="button" class="hs-filter hs-filter--clear" data-act="drop-filter"' +
         ' data-value="all">Clear all</button>'
       : '');
   }
@@ -1453,7 +1433,7 @@
     if (state.status === 'error') {
       renderHead([], 0);
       renderReading(null);
-      renderState('alert', 'Could not reach the server',
+      renderState('ui-alert', 'Could not reach the server',
         'The dashboard could not load its published snapshot. Check the server and try again.',
         'state__body--error', { act: 'retry', label: 'Try again' });
       return;
@@ -1533,7 +1513,7 @@
     }
 
     renderReading(null);
-    el.grid.innerHTML = board;
+    el.grid.innerHTML = '<div class="hs-srcgrid">' + board + '</div>';
     window.scrollTo(0, scrollY);
   }
 
@@ -1542,7 +1522,7 @@
   // moves the marker with it.
   function updateActiveTopic() {
     if (state.view !== 'topics') return;
-    var sections = el.grid.querySelectorAll('.topic[id]');
+    var sections = el.grid.querySelectorAll('.hs-topic[id]');
     if (!sections.length) return;
 
     var offset = 96;
@@ -1551,7 +1531,7 @@
       if (section.getBoundingClientRect().top <= offset) current = section;
     });
 
-    Array.prototype.forEach.call(el.catIndexNav.querySelectorAll('.catindex__link'),
+    Array.prototype.forEach.call(el.catIndexNav.querySelectorAll('.hs-catindex__link'),
       function (link) {
         if (link.getAttribute('href') === '#' + current.id) {
           link.setAttribute('aria-current', 'location');
@@ -1564,12 +1544,12 @@
 
   function renderEmpty() {
     if (isFiltered()) {
-      renderState('inbox', 'Nothing matches',
+      renderState('ui-inbox', 'Nothing matches',
         'No headlines clear these filters.', '',
         { act: 'clear-filters', label: 'Clear filters' });
       return;
     }
-    renderState('inbox', 'No headlines yet',
+    renderState('ui-inbox', 'No headlines yet',
       'Sources are scraped on a schedule. Check back after the next run.', '',
       { act: 'retry', label: 'Check again' });
   }
@@ -2097,60 +2077,61 @@
 
   function renderSourceList(focusName) {
     if (!state.health) {
-      el.sourceList.innerHTML = '<p class="dialog__note">Loading…</p>';
+      el.sourceList.innerHTML = '<p class="hs-dialog__note">Loading…</p>';
       fetchJson('/api/sources').then(function (health) {
         applyHealth(health);
         renderSourceList(focusName);
       }).catch(function () {
-        el.sourceList.innerHTML = '<p class="dialog__note">Could not load sources.</p>';
+        el.sourceList.innerHTML = '<p class="hs-dialog__note">Could not load sources.</p>';
       });
       return;
     }
 
     var canManage = canManageSources();
-    el.addSource.classList.toggle('addsource--locked', !canManage);
+    el.addSource.classList.toggle('hs-addsource--locked', !canManage);
     el.sourceList.innerHTML = state.health.sources.map(function (row) {
       var name = escapeHtml(row.name);
       var last = row.last_success
         ? relativePast(parseDate(row.last_success)).replace('updated ', 'ok ')
         : 'never returned a headline';
 
-      return '<div class="srow' + (focusName === row.name ? ' srow--focus' : '') +
+      var mark = { ok: 'st-fresh', error: 'st-broken', empty: 'st-broken' }[row.state] || 'st-stale';
+      return '<div class="hs-srow' + (focusName === row.name ? ' hs-srow--focus' : '') +
         '" data-name="' + name + '" data-state="' + escapeHtml(row.state) + '">' +
-        '<span class="dot dot--' + escapeHtml(row.state) + '" title="' +
-        escapeHtml(healthLabel(row.state)) + '"></span>' +
-        '<div class="srow__main">' +
-          '<a class="srow__name" href="' + escapeHtml(safeUrl(row.url)) +
+        '<span title="' + escapeHtml(healthLabel(row.state)) + '">' +
+        icon(mark, 'hs-srow__state') + '</span>' +
+        '<div class="hs-srow__main">' +
+          '<a class="hs-srow__name" href="' + escapeHtml(safeUrl(row.url)) +
           '" target="_blank" rel="noopener noreferrer">' + name + '</a>' +
-          '<span class="srow__meta">' +
+          '<span class="hs-srow__meta">' +
             escapeHtml(row.tier) + ' tier · ' + row.count + ' cached · ' +
             escapeHtml(last) +
             (row.error ? ' · ' + escapeHtml(String(row.error).slice(0, 90)) : '') +
             (row.retained_articles ? ' · showing ' + row.retained_articles + ' retained' : '') +
             (row.state === 'empty' ? ' · selector matched nothing' : '') +
           '</span>' +
-          (row.selector ? '<code class="srow__selector">' +
+          (row.selector ? '<code class="hs-srow__selector">' +
             escapeHtml(row.selector) + '</code>' : '') +
         '</div>' +
-        '<div class="srow__actions">' +
-          '<button type="button" class="btn btn--ghost btn--sm btn--icon" data-src-act="test"' +
+        '<div class="hs-srow__actions">' +
+          '<button type="button" class="hs-btn hs-btn--ghost hs-btn--sm hs-btn--icon hs-cut-sm" data-src-act="test"' +
           (canManage ? '' : ' disabled') +
-          ' title="Test now" aria-label="Test ' + name + '">' + icon('play', '') + '</button>' +
-          '<button type="button" class="btn btn--ghost btn--sm" data-src-act="toggle"' +
+          ' title="Test now" aria-label="Test ' + name + '">' + icon('ui-play') + '</button>' +
+          '<button type="button" class="hs-btn hs-btn--ghost hs-btn--sm hs-cut-sm" data-src-act="toggle"' +
           (canManage ? '' : ' disabled') +
           ' aria-pressed="' + (row.enabled ? 'true' : 'false') + '">' +
           (row.enabled ? 'On' : 'Off') + '</button>' +
-          '<button type="button" class="btn btn--ghost btn--sm btn--icon" data-src-act="delete"' +
+          '<button type="button" class="hs-btn hs-btn--ghost hs-btn--sm hs-btn--icon hs-cut-sm" data-src-act="delete"' +
           (canManage ? '' : ' disabled') +
-          ' title="Remove source" aria-label="Remove ' + name + '">' + icon('trash', '') +
+          ' title="Remove source" aria-label="Remove ' + name + '">' + icon('ui-trash') +
           '</button>' +
         '</div>' +
-        '<div class="srow__result" hidden></div>' +
+        '<div class="hs-srow__result" hidden></div>' +
       '</div>';
     }).join('');
 
     if (focusName) {
-      var focused = el.sourceList.querySelector('.srow--focus');
+      var focused = el.sourceList.querySelector('.hs-srow--focus');
       if (focused) focused.scrollIntoView({ block: 'center' });
     }
   }
@@ -2158,18 +2139,18 @@
   function renderPreview(target, result) {
     if (result.error && !result.count) {
       target.hidden = false;
-      target.innerHTML = '<p class="preview__fail">' + icon('alert', '') +
+      target.innerHTML = '<p class="hs-preview__fail">' + icon('ui-alert') +
         escapeHtml(result.error) +
         (result.http_status ? ' (HTTP ' + result.http_status + ')' : '') + '</p>';
       return;
     }
 
     target.hidden = false;
-    target.innerHTML = '<p class="preview__ok">' + icon('check', '') +
+    target.innerHTML = '<p class="hs-preview__ok">' + icon('ui-read') +
       escapeHtml(plural(result.count, 'headline') + ' matched in ' +
                  Math.round(result.duration_ms / 100) / 10 + 's') + '</p>' +
-      '<ul class="preview__list">' + result.preview.map(function (item) {
-        return '<li><span class="badge badge--sm badge--' + scoreTone(item.signal_score) +
+      '<ul class="hs-preview__list">' + result.preview.map(function (item) {
+        return '<li><span class="hs-preview__score hs-preview__score--' + scoreTone(item.signal_score) +
           '">' + item.signal_score + '</span><span>' + escapeHtml(item.title) + '</span></li>';
       }).join('') + '</ul>';
   }
@@ -2202,39 +2183,39 @@
     el.sourceDiscovery.hidden = false;
 
     if (result.error && !sourceCandidates.length) {
-      el.sourceDiscovery.innerHTML = '<p class="preview__fail">' + icon('alert', '') +
+      el.sourceDiscovery.innerHTML = '<p class="hs-preview__fail">' + icon('ui-alert') +
         escapeHtml(result.error) +
         (result.http_status ? ' (HTTP ' + result.http_status + ')' : '') + '</p>';
       return;
     }
 
     if (!sourceCandidates.length) {
-      el.sourceDiscovery.innerHTML = '<p class="preview__fail">' + icon('alert', '') +
+      el.sourceDiscovery.innerHTML = '<p class="hs-preview__fail">' + icon('ui-alert') +
         'No working options found.</p>';
       return;
     }
 
     el.sourceDiscovery.innerHTML =
-      '<div class="discovery__head">' +
+      '<div class="hs-discovery__head">' +
         '<span>' + escapeHtml(plural(sourceCandidates.length, 'option')) + ' found</span>' +
       '</div>' +
-      '<div class="candidate-list">' + sourceCandidates.map(function (candidate, index) {
+      '<div class="hs-candidate-list">' + sourceCandidates.map(function (candidate, index) {
         var preview = (candidate.preview || []).slice(0, 5).map(function (item) {
           return '<li><span>' + escapeHtml(item.title) + '</span></li>';
         }).join('');
-        return '<section class="candidate' + (index === selectedCandidate ? ' candidate--selected' : '') +
+        return '<section class="hs-candidate hs-cut-sm' + (index === selectedCandidate ? ' hs-candidate--selected' : '') +
           '" data-candidate="' + index + '">' +
-          '<div class="candidate__top">' +
-            '<div class="candidate__title">' +
+          '<div class="hs-candidate__top">' +
+            '<div class="hs-candidate__title">' +
               '<strong>' + escapeHtml(candidateLabel(candidate)) + '</strong>' +
               '<span>' + escapeHtml(candidate.count || 0) + ' headlines · ' +
                 escapeHtml(candidate.confidence || 0) + '% confidence</span>' +
             '</div>' +
-            '<button type="button" class="btn btn--outline btn--sm" data-candidate-pick="' +
+            '<button type="button" class="hs-btn hs-btn--sm hs-cut-sm" data-candidate-pick="' +
               index + '">' + (index === selectedCandidate ? 'Selected' : 'Use') + '</button>' +
           '</div>' +
-          '<code class="candidate__selector">' + escapeHtml(candidateDetail(candidate)) + '</code>' +
-          '<ul class="candidate__preview">' + preview + '</ul>' +
+          '<code class="hs-candidate__selector">' + escapeHtml(candidateDetail(candidate)) + '</code>' +
+          '<ul class="hs-candidate__preview">' + preview + '</ul>' +
         '</section>';
       }).join('') + '</div>';
 
@@ -2249,8 +2230,8 @@
     el.sourceFallback.value = candidate.fallback || '';
 
     if (!options || !options.quiet) {
-      Array.prototype.forEach.call(el.sourceDiscovery.querySelectorAll('.candidate'), function (node) {
-        node.classList.toggle('candidate--selected',
+      Array.prototype.forEach.call(el.sourceDiscovery.querySelectorAll('.hs-candidate'), function (node) {
+        node.classList.toggle('hs-candidate--selected',
           Number(node.dataset.candidate) === selectedCandidate);
         var button = node.querySelector('[data-candidate-pick]');
         if (button) button.textContent =
@@ -2274,7 +2255,7 @@
     }
     button.disabled = true;
     el.sourceDiscovery.hidden = false;
-    el.sourceDiscovery.innerHTML = '<p class="preview__pending">Finding options…</p>';
+    el.sourceDiscovery.innerHTML = '<p class="hs-preview__pending">Finding options…</p>';
 
     return fetchJson('/api/sources/discover', {
       method: 'POST',
@@ -2297,7 +2278,7 @@
     }
     button.disabled = true;
     target.hidden = false;
-    target.innerHTML = '<p class="preview__pending">Fetching…</p>';
+    target.innerHTML = '<p class="hs-preview__pending">Fetching…</p>';
 
     return fetchJson('/api/sources/test', {
       method: 'POST',
@@ -2319,12 +2300,12 @@
     }
     button.disabled = true;
     target.hidden = false;
-    target.innerHTML = '<p class="preview__pending">Queueing with GitHub Actions…</p>';
+    target.innerHTML = '<p class="hs-preview__pending">Queueing with GitHub Actions…</p>';
     return fetchJson('/api/admin/jobs', {
       admin: true, method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ kind: kind, payload: payload })
     }).then(function (job) {
-      var sourceName = target.classList.contains('srow__result') ? payload.name : '';
+      var sourceName = target.classList.contains('hs-srow__result') ? payload.name : '';
       state.sourceToolJob = { id: job.id, kind: kind, target: target,
         button: button, onComplete: onComplete, delay: 1500, sourceName: sourceName };
       writeJson('hs.sourceToolJob', { id: job.id, kind: kind, sourceName: sourceName });
@@ -2333,9 +2314,9 @@
       return job;
     }).catch(function (error) {
       var failedId = error.body && error.body.id;
-      target.innerHTML = '<p class="preview__fail">' + icon('alert', '') +
+      target.innerHTML = '<p class="hs-preview__fail">' + icon('ui-alert') +
         escapeHtml(error.message) + '</p>' + (failedId
-          ? '<button type="button" class="btn btn--outline btn--sm" data-job-retry="' +
+          ? '<button type="button" class="hs-btn hs-btn--sm hs-cut-sm" data-job-retry="' +
             escapeHtml(failedId) + '" data-job-kind="' + escapeHtml(kind) + '">Retry job</button>'
           : '');
       return null;
@@ -2346,7 +2327,7 @@
 
   function renderSourceToolPending(target, job) {
     target.hidden = false;
-    target.innerHTML = '<p class="preview__pending">' +
+    target.innerHTML = '<p class="hs-preview__pending">' +
       (job.state === 'running' ? 'Testing source…' :
        'Queued. GitHub Actions may take a few minutes to start…') + '</p>';
   }
@@ -2375,16 +2356,16 @@
           writeJson('hs.sourceToolJob', { id: job.id, kind: active.kind,
             completed: true });
         } else {
-          active.target.innerHTML = '<p class="preview__fail">' + icon('alert', '') +
+          active.target.innerHTML = '<p class="hs-preview__fail">' + icon('ui-alert') +
             escapeHtml(job.error || 'Source tool failed') + '</p>' +
-            '<button type="button" class="btn btn--outline btn--sm" data-job-retry="' +
+            '<button type="button" class="hs-btn hs-btn--sm hs-cut-sm" data-job-retry="' +
             escapeHtml(job.id) + '" data-job-kind="' + escapeHtml(active.kind) + '">Retry job</button>';
           writeJson('hs.sourceToolJob', { id: job.id, kind: active.kind,
             failed: true });
         }
         state.sourceToolJob = null;
       }).catch(function (error) {
-        active.target.innerHTML = '<p class="preview__fail">' + icon('alert', '') +
+        active.target.innerHTML = '<p class="hs-preview__fail">' + icon('ui-alert') +
           escapeHtml(error.message) + '</p>';
         active.delay = Math.min((active.delay || 1500) * 2, 10000);
         scheduleSourceToolPoll();
@@ -2396,9 +2377,9 @@
     var saved = readJson('hs.sourceToolJob', null);
     if (!saved || !saved.id || saved.completed || saved.failed) return;
     var row = saved.sourceName && el.sourceList.querySelector(
-      '.srow[data-name="' + cssEscape(saved.sourceName) + '"]');
+      '.hs-srow[data-name="' + cssEscape(saved.sourceName) + '"]');
     var target = saved.kind === 'discover' ? el.sourceDiscovery
-      : (row ? row.querySelector('.srow__result') : el.testPreview);
+      : (row ? row.querySelector('.hs-srow__result') : el.testPreview);
     state.sourceToolJob = {
       id: saved.id, kind: saved.kind, target: target,
       button: saved.kind === 'discover' ? el.discoverSourceBtn
@@ -2414,8 +2395,8 @@
   el.sourcesDialog.addEventListener('click', function (event) {
     var retry = event.target.closest('[data-job-retry]');
     if (!retry) return;
-    var target = retry.closest('.discovery, .preview, .srow__result') || el.testPreview;
-    var retryRow = retry.closest('.srow');
+    var target = retry.closest('.hs-discovery, .hs-preview, .hs-srow__result') || el.testPreview;
+    var retryRow = retry.closest('.hs-srow');
     var sourceName = retryRow ? retryRow.dataset.name : '';
     retry.disabled = true;
     fetchJson('/api/admin/jobs/' + encodeURIComponent(retry.dataset.jobRetry) + '/retry', {
@@ -2441,13 +2422,13 @@
 
   function toast(kind, message, undo) {
     var node = document.createElement('div');
-    node.className = 'card toast toast--' + kind;
-    node.innerHTML = icon(kind === 'success' ? 'check' : 'alert', '') +
+    node.className = 'hs-toast hs-toast--' + kind + ' hs-cut-sm';
+    node.innerHTML = icon(kind === 'success' ? 'ui-read' : 'ui-alert') +
                      '<span>' + escapeHtml(message) + '</span>';
 
     if (undo) {
       var button = document.createElement('button');
-      button.className = 'btn btn--ghost btn--sm toast__undo';
+      button.className = 'hs-btn hs-btn--sm';
       button.textContent = 'Undo';
       button.addEventListener('click', function () {
         undo();
@@ -2481,8 +2462,6 @@
     var resolved = preference === 'dark' ? 'dark' : 'light';
 
     document.documentElement.dataset.theme = resolved;
-    el.themeIcon.innerHTML = '<use href="#i-' +
-      (resolved === 'dark' ? 'moon' : 'sun') + '"/>';
     el.themeBtn.setAttribute('aria-label', 'Colour theme: ' + resolved +
       '. Click for ' + THEMES[(THEMES.indexOf(resolved) + 1) % THEMES.length] + '.');
     el.themeBtn.title = 'Theme: ' + resolved;
@@ -2566,15 +2545,11 @@
     if (!options || !options.quiet) render();
   }
 
-  // The drawer tabs overlap, so stacking is part of the state: the open one
-  // sits on top and the rest step down from left to right.
+  // The nav also holds the signal floor, so only the tabs take part.
   function syncViewTabs(view) {
-    var depth = 3;
-    Array.prototype.forEach.call(el.viewSwitch.children, function (tab) {
-      var current = tab.dataset.view === view;
-      if (current) tab.setAttribute('aria-current', 'page');
+    Array.prototype.forEach.call(el.viewSwitch.querySelectorAll('[data-view]'), function (tab) {
+      if (tab.dataset.view === view) tab.setAttribute('aria-current', 'page');
       else tab.removeAttribute('aria-current');
-      tab.style.zIndex = current ? 5 : Math.max(depth--, 1);
     });
 
     // On a narrow screen the tabs scroll sideways; keep the open one in view.
@@ -2760,7 +2735,7 @@
       return;
     }
 
-    var link = event.target.closest('.catindex__link');
+    var link = event.target.closest('.hs-catindex__link');
     if (!link) return;
     event.preventDefault();
     scrollToAnchor(link.getAttribute('href').slice(1));
@@ -2866,8 +2841,8 @@
   });
 
   document.addEventListener('click', function (event) {
-    if (!el.moreMenu.hidden && !event.target.closest('.menu')) closeMoreMenu();
-    if (!el.statusPanel.hidden && !event.target.closest('.status')) closeStatusPanel();
+    if (!el.moreMenu.hidden && !event.target.closest('.hs-menuwrap')) closeMoreMenu();
+    if (!el.statusPanel.hidden && !event.target.closest('.hs-status')) closeStatusPanel();
   });
 
   /* -- Dialogs ------------------------------------------------------------ */
@@ -2897,7 +2872,7 @@
     var trigger = event.target.closest('[data-src-act]');
     if (!trigger) return;
 
-    var rowNode = trigger.closest('.srow');
+    var rowNode = trigger.closest('.hs-srow');
     var name = rowNode.dataset.name;
     var config = sourceConfig(name);
     if (!config) return;
@@ -2909,7 +2884,7 @@
     }
 
     if (act === 'test') {
-      var target = rowNode.querySelector('.srow__result');
+      var target = rowNode.querySelector('.hs-srow__result');
       testSource({
         name: name, url: config.url, selector: config.selector,
         fallback: config.fallback, tier: config.tier, category: config.category,

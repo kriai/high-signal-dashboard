@@ -80,7 +80,7 @@ class DesignLabTests(unittest.TestCase):
         for module in modules:
             for target in re.findall(r"from '(\.[^']+)'", module.read_text()):
                 self.assertTrue((module.parent / target).resolve().is_file(), f'{module.name}: {target}')
-        for licence in ('anime/LICENSE.md', 'paper-shaders/LICENSE', 'paper-shaders/NOTICE'):
+        for licence in ('paper-shaders/LICENSE', 'paper-shaders/NOTICE'):
             self.assertTrue((static / 'vendor' / licence).is_file(), licence)
 
     def test_lab_loads_the_motion_module(self):

@@ -359,7 +359,6 @@ button { font: inherit; color: inherit; }
 #spec-mast .lab-spec__stage { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--hs-space-6); align-items: start; }
 .lab-spec__aside { display: grid; gap: var(--hs-space-2); }
 .lab-spec__aside .lab-cap + .hs-jump, .lab-spec__aside .hs-menu + .lab-cap { margin-top: var(--hs-space-4); }
-.hs-hero + section .hs-bandhead { margin-top: var(--hs-space-7); }
 
 .lab-states { padding-top: 0; }
 .lab-states__label { padding: var(--hs-space-3) 0 0; list-style: none; }

@@ -1,0 +1,110 @@
+// The live app's pictures: the masthead's halftone band, and the line art
+// dashboard.js asks for with data-gen (stories, topic headers), data-dots
+// (loading rows) and data-field (empty states).
+//
+// dashboard.js stays a classic script that knows nothing about this module.
+// It renders HTML strings into #grid; this watches #grid and mounts the
+// pictures each time the contents are replaced. If this module fails to load
+// (no module support, a blocked file), the app works the same without them.
+//
+// Motion follows the design's rules: every picture paints a still frame
+// first; a story's picture draws itself in the first time it is seen, once
+// a session; after that a re-render (a filter, a read mark) shows it still.
+// Only the lead's picture keeps moving, and only on screen. Reduced motion
+// keeps everything still (gfx/core.js).
+
+import { mountGraphic } from './gfx/mount.js';
+import { mountBand } from './gfx/band.js';
+import { drawIn, growBars, onFirstView, revealInOrder } from './gfx/motion.js';
+import { seedFrom } from './gfx/core.js';
+
+const grid = document.getElementById('grid');
+let arts = [];
+const drawn = new Set();
+let revealed = false;
+let openDetail = null;
+
+function mountStories() {
+  arts.forEach((art) => art.destroy());
+  arts = [];
+
+  grid.querySelectorAll('[data-gen]').forEach((host) => {
+    const target = host.querySelector('.hs-lead__art') || host;
+    const isLead = host.classList.contains('hs-lead__plate');
+    const isTopic = host.classList.contains('hs-topic__art');
+    const key = host.dataset.gen + '|' + host.dataset.seed;
+    let art;
+    try {
+      art = mountGraphic(target, host.dataset.gen, {
+        seed: seedFrom(host.dataset.seed),
+        stroke: isLead ? 1.1 : 1.2,
+        density: isLead || isTopic ? 0.5 : 0.2,
+        speed: 0.6,
+      });
+    } catch (error) {
+      return; // an unknown generator name leaves the plate plain
+    }
+    arts.push(art);
+
+    const settle = () => { if (isLead) art.update({ state: 'running' }); };
+    if (drawn.has(key)) settle();
+    else onFirstView(host, () => { drawn.add(key); drawIn(art.node).then(settle); });
+
+    // Hovering a poster or side card wakes its picture; leaving pauses it.
+    const card = host.closest('.hs-poster, .hs-side');
+    if (card) {
+      card.addEventListener('pointerenter', () => art.update({ state: 'running', speed: 2 }));
+      card.addEventListener('pointerleave', () => art.update({ state: 'paused' }));
+    }
+  });
+
+  grid.querySelectorAll('[data-dots]').forEach((host, i) => {
+    arts.push(mountGraphic(host, 'dots', {
+      seed: 5 + i, density: 0.85, distortion: 0.1, speed: 1.4,
+      state: 'running', color: 'var(--hs-muted)',
+    }));
+  });
+
+  grid.querySelectorAll('[data-field]').forEach((host) => {
+    arts.push(mountGraphic(host, 'landscape', {
+      seed: 7, density: 0.6, speed: 0.5, state: 'running', color: 'var(--hs-muted)',
+    }));
+  });
+
+  // The top picks rise in, in order, the first time the front page shows.
+  const posters = [...grid.querySelectorAll('.hs-poster')];
+  if (!revealed && posters.length) {
+    revealed = true;
+    onFirstView(posters[0].parentElement, () => revealInOrder(posters));
+  }
+
+  // A score breakdown grows its bars when it opens, not on every re-render
+  // while it stays open.
+  const detail = grid.querySelector('.hs-detail');
+  const owner = detail && (detail.closest('[data-item]') || detail.closest('[data-for]'));
+  const id = owner ? owner.dataset.id || owner.dataset.for : null;
+  if (id && id !== openDetail) growBars([...detail.querySelectorAll('.hs-bd__bar')]);
+  openDetail = id;
+}
+
+// One mount per paint, however many times the grid changed before it.
+let queued = false;
+function schedule() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => { queued = false; mountStories(); });
+}
+
+if (grid) {
+  new MutationObserver(schedule).observe(grid, { childList: true });
+  schedule();
+}
+
+const band = mountBand(document.getElementById('band'));
+
+// Pictures read their colours from CSS once, when they paint, so a theme
+// switch repaints them.
+new MutationObserver(() => {
+  arts.forEach((art) => art.repaint());
+  if (band) band.setColor();
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
