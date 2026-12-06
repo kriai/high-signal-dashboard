@@ -10,8 +10,13 @@
 // Motion follows the design's rules: every picture paints a still frame
 // first; a story's picture draws itself in the first time it is seen, once
 // a session; after that a re-render (a filter, a read mark) shows it still.
-// Only the lead's picture keeps moving, and only on screen. Reduced motion
-// keeps everything still (gfx/core.js).
+// What keeps moving is chosen so the page never has more than a few
+// things in motion at once, all slow:
+//   - the masthead band
+//   - the lead's picture, and the two side cards beside it at half its pace
+//   - the header of the topic being read (the one the index marks), alone
+// Posters stay still until hovered. Anything off screen pauses, and reduced
+// motion keeps everything still (gfx/core.js).
 
 import { mountGraphic } from './gfx/mount.js';
 import { mountBand } from './gfx/band.js';
@@ -19,7 +24,14 @@ import { drawIn, growBars, onFirstView, revealInOrder } from './gfx/motion.js';
 import { seedFrom } from './gfx/core.js';
 
 const grid = document.getElementById('grid');
+const index = document.getElementById('catIndexNav');
+const DRIFT = { lead: 0.6, side: 0.3, topic: 0.35 };
 let arts = [];
+// Topic header pictures by section id, and which ones have finished drawing
+// in: a header only drifts once it is drawn and is the one being read.
+let topicArts = new Map();
+const topicReady = new Set();
+let activeTopic = null;
 const drawn = new Set();
 let revealed = false;
 let openDetail = null;
@@ -27,11 +39,15 @@ let openDetail = null;
 function mountStories() {
   arts.forEach((art) => art.destroy());
   arts = [];
+  topicArts = new Map();
+  topicReady.clear();
 
   grid.querySelectorAll('[data-gen]').forEach((host) => {
     const target = host.querySelector('.hs-lead__art') || host;
     const isLead = host.classList.contains('hs-lead__plate');
     const isTopic = host.classList.contains('hs-topic__art');
+    const isSide = host.classList.contains('hs-side__art');
+    const topicId = isTopic ? host.closest('.hs-topic').id : null;
     const key = host.dataset.gen + '|' + host.dataset.seed;
     let art;
     try {
@@ -45,16 +61,23 @@ function mountStories() {
       return; // an unknown generator name leaves the plate plain
     }
     arts.push(art);
+    if (topicId) topicArts.set(topicId, art);
 
-    const settle = () => { if (isLead) art.update({ state: 'running' }); };
+    const settle = () => {
+      if (isLead) art.update({ state: 'running', speed: DRIFT.lead });
+      else if (isSide) art.update({ state: 'running', speed: DRIFT.side });
+      else if (topicId) { topicReady.add(topicId); syncTopics(); }
+    };
     if (drawn.has(key)) settle();
     else onFirstView(host, () => { drawn.add(key); drawIn(art.node).then(settle); });
 
-    // Hovering a poster or side card wakes its picture; leaving pauses it.
+    // Hovering a poster or side card quickens its picture; leaving returns a
+    // side card to its drift and stops a poster.
     const card = host.closest('.hs-poster, .hs-side');
     if (card) {
       card.addEventListener('pointerenter', () => art.update({ state: 'running', speed: 2 }));
-      card.addEventListener('pointerleave', () => art.update({ state: 'paused' }));
+      card.addEventListener('pointerleave', () => art.update(isSide
+        ? { state: 'running', speed: DRIFT.side } : { state: 'paused' }));
     }
   });
 
@@ -87,12 +110,32 @@ function mountStories() {
   openDetail = id;
 }
 
+// dashboard.js marks the topic being read in the index (aria-current) as
+// the page scrolls, on wide and narrow screens alike; that header drifts and
+// the one before it stops.
+function syncTopics() {
+  const link = index && index.querySelector('.hs-catindex__link[aria-current]');
+  const href = link ? link.getAttribute('href') : '';
+  activeTopic = href.startsWith('#topic-') ? href.slice(1) : null;
+  topicArts.forEach((art, id) => {
+    const on = id === activeTopic && topicReady.has(id);
+    if (on !== (art.params.state === 'running')) {
+      art.update(on ? { state: 'running', speed: DRIFT.topic } : { state: 'paused' });
+    }
+  });
+}
+
+if (index) {
+  new MutationObserver(syncTopics).observe(index,
+    { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current'] });
+}
+
 // One mount per paint, however many times the grid changed before it.
 let queued = false;
 function schedule() {
   if (queued) return;
   queued = true;
-  requestAnimationFrame(() => { queued = false; mountStories(); });
+  requestAnimationFrame(() => { queued = false; mountStories(); syncTopics(); });
 }
 
 if (grid) {
