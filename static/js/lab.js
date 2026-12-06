@@ -19,32 +19,13 @@ function wireSymbols(scope = document) {
   });
 }
 
-/* == Masthead band ========================================================
-   A still halftone field, drawn at the band's real width so the dots stay
-   round. Phase 2 replaces it with the slow-moving version. */
-function drawBand() {
-  const band = $('#band');
-  const width = Math.max(200, Math.round(band.clientWidth));
-  const height = 70;
-  const step = 9;
-  let dots = '';
-  for (let y = 4; y < height; y += step) {
-    for (let x = 4; x < width; x += step) {
-      const u = x / width;
-      const v = (Math.sin(u * 11) + Math.sin(u * 27 + y / 20)) * 0.25 + 0.5;
-      const r = Math.max(0.3, v * step * 0.5);
-      dots += `<circle cx="${x}" cy="${y}" r="${r.toFixed(2)}"/>`;
-    }
-  }
-  band.innerHTML = `<svg viewBox="0 0 ${width} ${height}" fill="currentColor">${dots}</svg>`;
-}
-
 /* == Theme ================================================================ */
 function setTheme(theme) {
   root.dataset.theme = theme;
   try { localStorage.setItem('hs.theme', theme); } catch (error) { /* private mode */ }
   $('#themeLabel').textContent = theme === 'dark' ? 'Light' : 'Dark';
   renderColour();
+  document.dispatchEvent(new CustomEvent('hs:theme', { detail: theme }));
 }
 
 $('#themeBtn').addEventListener('click', () => {
@@ -117,6 +98,18 @@ function renderColour() {
         ? `<span class="lab-pass">${symbol('ui-read')}Pass</span>`
         : `<span class="lab-fail">${symbol('st-broken')}Fail</span>`}</td></tr>`;
   }).join('');
+}
+
+/* == Feed ================================================================
+   One request for every section that sets real stories. */
+export function feedArticles() {
+  window.hsFeed ||= fetch('/api/dashboard', { headers: { accept: 'application/json' } })
+    .then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    })
+    .then((payload) => (Array.isArray(payload.articles) ? payload.articles : []));
+  return window.hsFeed;
 }
 
 /* == Type =================================================================
@@ -200,10 +193,7 @@ function renderType(samples, live) {
 async function loadType() {
   renderType(PLACEHOLDER, false);
   try {
-    const response = await fetch('/api/dashboard', { headers: { accept: 'application/json' } });
-    if (!response.ok) throw new Error(String(response.status));
-    const payload = await response.json();
-    const articles = Array.isArray(payload.articles) ? payload.articles : [];
+    const articles = await feedArticles();
     if (articles.length) renderType(typeSamples(articles), true);
   } catch (error) {
     /* keep the placeholder */
@@ -260,8 +250,6 @@ document.querySelectorAll('.lab-sec').forEach((section) => observer.observe(sect
 
 /* == Start ================================================================ */
 wireSymbols();
-drawBand();
-new ResizeObserver(drawBand).observe($('#band'));
 setTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
 loadType();
 loadSymbols();
