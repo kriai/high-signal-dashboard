@@ -318,16 +318,16 @@ export function topic(group, { open = false, pinned = false } = {}) {
 export function catIndex(groups, pinned) {
   const isPinned = (name) => (pinned instanceof Set ? pinned.has(name) : name === pinned);
   return `<nav class="hs-catindex" aria-label="Categories">
-    <span class="hs-catindex__row hs-catindex__row--all"><a class="hs-catindex__link" href="#top">All categories</a></span>
-    ${groups.map((g) => {
+    <a class="hs-catindex__link hs-catindex__all hs-seclabel" href="#top">${sym('ui-marker')}<span>All categories</span><span class="hs-seclabel__leader" aria-hidden="true"></span></a>
+    <div class="hs-catindex__list hs-cut-sm">${groups.map((g) => {
       const on = isPinned(g.name);
       const label = (on ? 'Unpin ' : 'Pin ') + g.name;
-      return `<span class="hs-catindex__row hs-ink-${design.categoryStyle(g.name).ink}"><span class="hs-swatch" aria-hidden="true"></span>
+      const cat = design.categoryStyle(g.name);
+      return `<span class="hs-catindex__row hs-ink-${cat.ink}"><span class="hs-catindex__mark" aria-hidden="true">${sym(cat.symbol)}</span>
         <a class="hs-catindex__link" href="#topic-${slug(g.name)}"><span>${esc(g.name)}</span></a><span class="hs-catindex__count">${g.articles.length}</span>
         <button type="button" class="hs-pin" data-act="toggle-pin" data-value="${esc(g.name)}" aria-pressed="${on}" title="${esc(label)}" aria-label="${esc(label)}">${sym('ui-pin')}</button></span>`;
-    }).join('')}
-  </nav>
-  <p class="hs-catindex__note">Four stories per topic.<br>Expand any section to read more.</p>`;
+    }).join('')}</div>
+  </nav>`;
 }
 
 // renderSourceCard()
