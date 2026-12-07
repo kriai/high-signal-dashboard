@@ -40,7 +40,11 @@
   // Names the views had before the A5 front page. Old bookmarks and stored
   // preferences still land somewhere sensible; Saved no longer exists.
   var VIEW_ALIASES = { feed: 'today', categories: 'topics', saved: 'today' };
-  var SCORE_FLOORS = [0, 80, 90];
+  // One line splits the corpus: stories at or above it are high signal. It is
+  // the scorer's own "high" threshold, so the flag on a row and the floor's
+  // "High signal" button always mean the same stories.
+  var HIGH_SIGNAL = 75;
+  var SCORE_FLOORS = [0, HIGH_SIGNAL];
   var UNCATEGORIZED = 'Other';
   var READ_CAP = 4000;
   var HIDDEN_CAP = 1000;
@@ -788,18 +792,25 @@
   function renderRow(article, query, options) {
     var opts = options || {};
     var read = isRead(article.id);
-    return '<li' + storyAttrs(article,
-        'hs-item' + (opts.plain ? ' hs-item--plain' : '') + ' ' + inkClass(categoryOf(article))) + '>' +
-      scoreButton(article, 'hs-item__score') +
-      (opts.plain ? '' : '<span class="hs-swatch" aria-hidden="true"></span>') +
+    var category = categoryOf(article);
+    var variant = opts.card ? ' hs-item--card hs-cut-sm' : (opts.plain ? ' hs-item--plain' : '');
+    return '<li' + storyAttrs(article, 'hs-item' + variant + ' ' + inkClass(category)) + '>' +
+      // A card wears its category as an ink tab with the category's mark.
+      (opts.card ? '<span class="hs-item__tab" aria-hidden="true">' +
+        icon(categoryStyle(category).symbol) + '</span>' : '') +
+      (opts.plain || opts.card ? '' : '<span class="hs-swatch" aria-hidden="true"></span>') +
       '<div>' +
         '<h3 class="hs-item__title">' + storyLink(article, query) + '</h3>' +
         '<p class="hs-meta">' + metaLine([opts.meta || '', staleNote(article)]) +
           (opts.withNew ? newTag(article) : '') + '</p>' +
       '</div>' +
-      '<div class="hs-item__tools">' +
-        iconButton('toggle-read', 'ui-read', read ? 'Mark unread' : 'Mark read') +
-        iconButton('hide', 'ui-hide', 'Hide this headline') +
+      '<div class="hs-item__end">' +
+        '<div class="hs-item__tools">' +
+          iconButton('expand', 'ui-marker', 'Why this score') +
+          iconButton('toggle-read', 'ui-read', read ? 'Mark unread' : 'Mark read') +
+          iconButton('hide', 'ui-hide', 'Hide this headline') +
+        '</div>' +
+        (opts.flag ? signalFlag(article) : '') +
       '</div>' +
       detailFor(article) +
     '</li>';
@@ -949,9 +960,25 @@
     '</li>';
   }
 
+  // Rows carry no number. Only the exceptions are marked: a story at or above
+  // the line gets a small ink flag, the rest stay quiet. The exact score is
+  // one click (or Space) away, in the breakdown. Only Latest, ordered by time,
+  // is flagged: Today, topic cards and source cards are all ordered by score,
+  // so there the flags would just stack up at the top of every list.
+  function signalFlag(article) {
+    var score = scoreOf(article);
+    if (score < HIGH_SIGNAL) return '';
+    return '<button type="button" tabindex="-1" class="hs-flag" data-act="expand"' +
+      ' title="Signal score ' + score + '"' +
+      ' aria-label="High signal, score ' + score + '. Open the breakdown">' +
+      '<i aria-hidden="true"></i>High signal</button>';
+  }
+
   function renderWorth(article, query, withTopic) {
     return renderRow(article, query, {
       withNew: true,
+      flag: withTopic,
+      card: withTopic,
       meta: metaLine([metaSource(article), withTopic ? metaTopic(article) : '',
                       metaAge(article), withTopic ? metaAlso(article) : ''])
     });
@@ -1056,7 +1083,7 @@
     return groups.map(function (group) {
       return '<section class="hs-band hs-band--day">' +
         bandHead(group.label, plural(group.articles.length, 'story', 'stories')) +
-        '<ol class="hs-list hs-cut">' + group.articles.map(function (article) {
+        '<ol class="hs-feed">' + group.articles.map(function (article) {
           return renderWorth(article, query, true);
         }).join('') + '</ol>' +
       '</section>';
@@ -1092,19 +1119,23 @@
 
     return '<section class="hs-topic hs-ink-' + style.ink + '" id="topic-' + slug(group.name) + '"' +
       ' data-name="' + name + '" aria-labelledby="topic-title-' + slug(group.name) + '">' +
-      '<header class="hs-topic__head hs-cut hs-inked">' +
+      '<header class="hs-topic__head hs-inked">' +
         icon(style.symbol, 'hs-topic__mark') +
         '<h2 class="hs-topic__title" id="topic-title-' + slug(group.name) + '">' + name + '</h2>' +
         '<div class="hs-topic__art"' + pictureAttrs(group.name, group.name) + '></div>' +
         pinButton(group.name) +
         '<span class="hs-topic__count">' + plural(group.articles.length, 'article') + '</span>' +
       '</header>' +
-      '<ol class="hs-list">' + rows.map(function (article) {
-        return renderRow(article, query, {
-          plain: true,
-          meta: metaLine([metaSource(article), metaAge(article), metaAlso(article)])
-        });
-      }).join('') + '</ol>' + more +
+      // The header and its rows are one card: the header is cut at the top,
+      // the body at the bottom, and the topic's ink runs down the body's edge.
+      '<div class="hs-topic__body">' +
+        '<ol class="hs-list">' + rows.map(function (article) {
+          return renderRow(article, query, {
+            plain: true,
+            meta: metaLine([metaSource(article), metaAge(article), metaAlso(article)])
+          });
+        }).join('') + '</ol>' + more +
+      '</div>' +
     '</section>';
   }
 

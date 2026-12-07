@@ -252,22 +252,27 @@ export function pick(a) {
 
 // renderWorth() in Today; with the topic in Latest. Also the row inside a
 // topic or source card (renderRow), which names whatever its card does not.
-export function item(a, meta, { swatch = true, open = false } = {}) {
+// The app's rows carry no number: only a story at 75+ gets the flag, and only
+// in Latest (flagged), the one list ordered by time rather than by score.
+const flag = (a) => a.signal_score >= 75
+  ? `<button type="button" tabindex="-1" class="hs-flag" data-act="expand" title="Signal score ${a.signal_score}" aria-label="High signal, score ${a.signal_score}. Open the breakdown"><i aria-hidden="true"></i>High signal</button>`
+  : '';
+
+export function item(a, meta, { swatch = true, open = false, flagged = false } = {}) {
   return `<li${storyAttrs(a, `hs-item${swatch ? '' : ' hs-item--plain'} ${ink(a)}`)}>
-    ${scoreButton(a, 'hs-item__score')}
     ${swatch ? '<span class="hs-swatch" aria-hidden="true"></span>' : ''}
     <div>
       <h3 class="hs-item__title">${storyLink(a)}</h3>
       <p class="hs-meta">${metaLine([...meta, staleNote(a)])}${newTag(a)}</p>
     </div>
-    <div class="hs-item__tools">${rowButton('toggle-read', 'ui-read', a.$read ? 'Mark unread' : 'Mark read')}${rowButton('hide', 'ui-hide', 'Hide this headline')}</div>
+    <div class="hs-item__end"><div class="hs-item__tools">${rowButton('expand', 'ui-marker', 'Why this score')}${rowButton('toggle-read', 'ui-read', a.$read ? 'Mark unread' : 'Mark read')}${rowButton('hide', 'ui-hide', 'Hide this headline')}</div>${flagged ? flag(a) : ''}</div>
     ${open || a.$open ? detail(a) : ''}
   </li>`;
 }
 
 export const worth = (a, withTopic) => item(a, withTopic
   ? [metaSource(a), metaTopic(a), metaAge(a), metaAlso(a)]
-  : [metaSource(a), metaAge(a)]);
+  : [metaSource(a), metaAge(a)], { flagged: withTopic });
 
 // renderRest()
 export function rest(items) {
