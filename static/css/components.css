@@ -240,10 +240,13 @@ select.hs-input {
 .hs-filter .hs-symbol { width: 12px; height: 12px; }
 .hs-filter--clear { background: transparent; color: var(--hs-ink); text-decoration: underline 1px; text-underline-offset: 3px; }
 
-/* replaces .newpill: polling never swaps the list; new stories wait here */
+/* replaces .newpill: polling never swaps the list; new stories wait here.
+   It lines up with the page's left edge like the tabs above it, with the
+   same space above and below. (Not sticky: riding over the cards, the blue
+   vanished against blue topics.) */
 .hs-newpill {
   display: flex;
-  margin: var(--hs-space-4) auto 0;
+  margin: 0 0 var(--hs-space-6);
   align-items: center;
   gap: var(--hs-space-2);
   height: 34px;
