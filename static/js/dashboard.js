@@ -40,7 +40,11 @@
   // Names the views had before the A5 front page. Old bookmarks and stored
   // preferences still land somewhere sensible; Saved no longer exists.
   var VIEW_ALIASES = { feed: 'today', categories: 'topics', saved: 'today' };
-  var SCORE_FLOORS = [0, 80, 90];
+  // One line splits the corpus: stories at or above it are high signal. It is
+  // the scorer's own "high" threshold, so the flag on a row and the floor's
+  // "High signal" button always mean the same stories.
+  var HIGH_SIGNAL = 75;
+  var SCORE_FLOORS = [0, HIGH_SIGNAL];
   var UNCATEGORIZED = 'Other';
   var READ_CAP = 4000;
   var HIDDEN_CAP = 1000;
@@ -794,16 +798,19 @@
       // A card wears its category as an ink tab with the category's mark.
       (opts.card ? '<span class="hs-item__tab" aria-hidden="true">' +
         icon(categoryStyle(category).symbol) + '</span>' : '') +
-      scoreButton(article, 'hs-item__score') +
       (opts.plain || opts.card ? '' : '<span class="hs-swatch" aria-hidden="true"></span>') +
       '<div>' +
         '<h3 class="hs-item__title">' + storyLink(article, query) + '</h3>' +
         '<p class="hs-meta">' + metaLine([opts.meta || '', staleNote(article)]) +
           (opts.withNew ? newTag(article) : '') + '</p>' +
       '</div>' +
-      '<div class="hs-item__tools">' +
-        iconButton('toggle-read', 'ui-read', read ? 'Mark unread' : 'Mark read') +
-        iconButton('hide', 'ui-hide', 'Hide this headline') +
+      '<div class="hs-item__end">' +
+        '<div class="hs-item__tools">' +
+          iconButton('expand', 'ui-marker', 'Why this score') +
+          iconButton('toggle-read', 'ui-read', read ? 'Mark unread' : 'Mark read') +
+          iconButton('hide', 'ui-hide', 'Hide this headline') +
+        '</div>' +
+        (opts.flag ? signalFlag(article) : '') +
       '</div>' +
       detailFor(article) +
     '</li>';
@@ -953,9 +960,24 @@
     '</li>';
   }
 
+  // Rows carry no number. Only the exceptions are marked: a story at or above
+  // the line gets a small ink flag, the rest stay quiet. The exact score is
+  // one click (or Space) away, in the breakdown. Only Latest, ordered by time,
+  // is flagged: Today, topic cards and source cards are all ordered by score,
+  // so there the flags would just stack up at the top of every list.
+  function signalFlag(article) {
+    var score = scoreOf(article);
+    if (score < HIGH_SIGNAL) return '';
+    return '<button type="button" tabindex="-1" class="hs-flag" data-act="expand"' +
+      ' title="Signal score ' + score + '"' +
+      ' aria-label="High signal, score ' + score + '. Open the breakdown">' +
+      '<i aria-hidden="true"></i>High signal</button>';
+  }
+
   function renderWorth(article, query, withTopic) {
     return renderRow(article, query, {
       withNew: true,
+      flag: withTopic,
       card: withTopic,
       meta: metaLine([metaSource(article), withTopic ? metaTopic(article) : '',
                       metaAge(article), withTopic ? metaAlso(article) : ''])

@@ -35,7 +35,7 @@ const state = {
   articles: [],
   health: null,
   view: VIEWS.includes(params.get('view')) ? params.get('view') : 'today',
-  minScore: [0, 80, 90].includes(Number(params.get('score'))) ? Number(params.get('score')) : 0,
+  minScore: [0, 75].includes(Number(params.get('score'))) ? Number(params.get('score')) : 0,
   query: '',
   source: null,
   category: null,
