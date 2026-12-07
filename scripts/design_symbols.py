@@ -43,7 +43,9 @@ sym('ui-registration','Registration mark','<circle cx="12" cy="12" r="7"/><path 
 sym('ui-corner','Corner ticks','<path d="M4 10 V4 H10 M20 14 V20 H14"/>')
 sym('ui-arrow-out','Open original','<path d="M7 17 L17 7 M9 7 H17 V15"/>')
 sym('ui-chevrons','Forward','<path d="M5 6 L11 12 L5 18 M13 6 L19 12 L13 18"/>')
-sym('ui-pin','Pin','<circle cx="12" cy="8.5" r="4.5"/><path d="M12 13 V21"/>')
+# A thumbtack, leaning: cap, body, needle. The body takes --hs-sym-fill so a
+# pinned topic can draw it filled.
+sym('ui-pin','Pin','<g transform="rotate(40 12 12)" stroke-linejoin="round"><path d="M8 3.5 H16" stroke-linecap="round"/><path d="M9.8 3.5 V9 L6.8 13.2 H17.2 L14.2 9 V3.5" style="fill:var(--hs-sym-fill,none)"/><path d="M12 13.2 V21.5" stroke-linecap="round"/></g>')
 sym('ui-read','Mark read','<circle cx="12" cy="12" r="9"/><path d="M8 12.5 L11 15.5 L16.5 9"/>')
 sym('ui-hide','Hide','<circle cx="12" cy="12" r="8.5"/><path d="M6 18 L18 6"/>')
 sym('ui-search','Search','<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.2 15.2 L21 21"/>')

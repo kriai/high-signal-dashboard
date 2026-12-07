@@ -1143,7 +1143,8 @@
     var links = groups.map(function (group) {
       return '<span class="hs-catindex__row ' + inkClass(group.name) +
         (isPinned(group.name) ? ' hs-catindex__row--pinned' : '') + '">' +
-        '<span class="hs-swatch" aria-hidden="true"></span>' +
+        '<span class="hs-catindex__mark" aria-hidden="true">' +
+          icon(categoryStyle(group.name).symbol) + '</span>' +
         '<a class="hs-catindex__link" href="#topic-' + slug(group.name) + '">' +
           '<span>' + escapeHtml(group.name) + '</span>' +
         '</a>' +
@@ -1152,9 +1153,13 @@
       '</span>';
     }).join('');
 
+    // The same ◇ dotted label every section on the page opens with, then the
+    // topics as one cut card of seamed rows, each with its ink tab and mark.
     el.catIndexNav.innerHTML =
-      '<span class="hs-catindex__row hs-catindex__row--all">' +
-      '<a class="hs-catindex__link" href="#top">All categories</a></span>' + links;
+      '<a class="hs-catindex__link hs-catindex__all hs-seclabel" href="#top">' +
+        icon('ui-marker') + '<span>All categories</span>' +
+        '<span class="hs-seclabel__leader" aria-hidden="true"></span></a>' +
+      '<div class="hs-catindex__list hs-cut-sm">' + links + '</div>';
 
     el.jump.innerHTML = '<option value="top">All categories</option>' +
       groups.map(function (group) {
