@@ -20,11 +20,13 @@ with patch.dict(os.environ, {'FLASK_DEBUG': '1', 'BLOB_READ_WRITE_TOKEN': ''}):
     import store
 
 TOKEN = 'vercel_blob_rw_TestStore_testsecret'
+# Relative to the real clock: the scraper drops stories older than its horizon.
+SEEN = (datetime.now() - timedelta(days=1)).isoformat(timespec='seconds')
 SOURCE = {'name': 'Example', 'url': 'https://example.com', 'tier': 'high'}
 ARTICLE = {
     'id': 'one', 'title': 'Example releases a new research model',
     'link': 'https://example.com/article', 'source': 'Example',
-    'signal_score': 80, 'summary': '', 'first_seen': '2026-08-01T00:00:00',
+    'signal_score': 80, 'summary': '', 'first_seen': SEEN,
 }
 
 

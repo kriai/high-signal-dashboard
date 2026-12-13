@@ -415,6 +415,43 @@ class RetentionReliabilityTests(unittest.TestCase):
         self.assertEqual(articles, [])
         self.assertEqual(scraper.source_batches[source_key(source)]['articles'], [])
 
+    def scrape_once(self, scraper, articles):
+        success = {'name': 'Example', 'state': 'ok', 'articles': len(articles),
+                   'attempted': True, 'consecutive_failures': 0}
+        with patch.object(scraper, 'scrape_source',
+                          return_value=(copy.deepcopy(articles), success)), \
+                patch('scraper.time.sleep'):
+            return scraper.scrape_all(persist_health=False)
+
+    def test_stories_past_the_horizon_leave_the_corpus(self):
+        scraper = HighSignalScraper(sources=[SOURCE])
+        now = datetime.now(timezone.utc)
+        recent = dict(self.article(scraper), id='recent',
+                      published=(now - timedelta(days=2)).isoformat())
+        archive = dict(self.article(scraper), id='archive',
+                       title='A year-old post the home page still lists',
+                       link='https://example.com/story/archive',
+                       published=(now - timedelta(days=300)).isoformat())
+        undated = dict(self.article(scraper), id='undated',
+                       title='A headline with no date at all',
+                       link='https://example.com/story/undated')
+
+        articles = self.scrape_once(scraper, [recent, archive, undated])
+
+        self.assertEqual(sorted(a['id'] for a in articles), ['recent', 'undated'])
+        self.assertEqual(scraper.run_stats['aged_out'], 1)
+
+    def test_undated_story_that_aged_out_does_not_return_as_new(self):
+        scraper = HighSignalScraper(sources=[SOURCE])
+        listed = dict(self.article(scraper), id='listed')
+        old_sighting = (datetime.now() - timedelta(days=20)).isoformat()
+        scraper.previous_by_id = {'listed': dict(listed, first_seen=old_sighting)}
+
+        self.assertEqual(self.scrape_once(scraper, [listed]), [])
+        # The published corpus has forgotten it now; the source still lists it.
+        self.assertEqual(scraper.previous_by_id, {})
+        self.assertEqual(self.scrape_once(scraper, [listed]), [])
+
     def test_fresh_copy_leads_cluster_over_higher_scored_stale_copy(self):
         scraper = HighSignalScraper(sources=[SOURCE])
         stale = dict(self.article(scraper), source='Old', signal_score=100,

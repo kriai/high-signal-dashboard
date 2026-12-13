@@ -56,6 +56,18 @@
   var SOURCE_PREVIEW = 3;
   var FEED_PAGE = 30;
 
+  // Today is the last three days, ranked by score. The scraper keeps two weeks
+  // (scraper.py ARTICLE_HORIZON_DAYS), and ranked by score alone a strong
+  // month-old post outranked this morning's news. A quiet stretch widens the
+  // window to a week rather than leaving the page thin. A search ignores the
+  // window: looking for a story is not the same as reading today's.
+  var TODAY_DAYS = 3;
+  var TODAY_WIDE_DAYS = 7;
+  var TODAY_MIN = FEED_PAGE;
+  // Topic cards lead with the past week and fill from older stories after
+  // it, so a quiet topic still has headlines but never leads with old ones.
+  var TOPIC_FRESH_DAYS = 7;
+
   // The front page bands by rank, not by score: real scores bunch together
   // (90, 90, 90, 86, then seventeen between 80 and 84), so fixed thresholds
   // would leave a top band of one. Positions are 1-based and inclusive.
@@ -118,6 +130,7 @@
     openTopics: {},
     openSources: {},
     limit: FEED_PAGE,
+    todayDays: TODAY_DAYS,  // the window Today is showing; 0 while searching
     job: null,
     jobTimer: null,
     adminToken: '',        // deliberately memory-only
@@ -513,7 +526,43 @@
       return String(article.title || '').toLowerCase().indexOf(query) !== -1 ||
              String(article.source || '').toLowerCase().indexOf(query) !== -1;
     });
+    if (state.view === 'today') return todayWindow(articles, query);
     return state.view === 'latest' ? sortedDashboardArticles(articles, 'recent') : articles;
+  }
+
+  // Undated stories count as recent: with neither a publish date nor a first
+  // sighting there is nothing to age them by, and the scraper stamps every
+  // story it keeps with one or the other.
+  function withinDays(article, days) {
+    var date = ageOf(article).date;
+    return !date || Date.now() - date.getTime() <= days * 86400000;
+  }
+
+  function todayWindow(articles, query) {
+    if (query) {
+      state.todayDays = 0;
+      return articles;
+    }
+    var days = [TODAY_DAYS, TODAY_WIDE_DAYS];
+    var recent = [];
+    for (var i = 0; i < days.length; i++) {
+      state.todayDays = days[i];
+      recent = articles.filter(function (article) {
+        return withinDays(article, state.todayDays);
+      });
+      if (recent.length >= TODAY_MIN) break;
+    }
+    return recent;
+  }
+
+  // Stable: both halves keep their score order.
+  function freshFirst(articles, days) {
+    var fresh = [];
+    var older = [];
+    articles.forEach(function (article) {
+      (withinDays(article, days) ? fresh : older).push(article);
+    });
+    return fresh.concat(older);
   }
 
   // What is actually on the page right now. Today and Latest page themselves,
@@ -1431,10 +1480,13 @@
       ? plural(distinct(articles, function (a) { return a.source; }), 'source')
       : plural(distinct(articles, categoryOf), 'category', 'categories');
 
+    var span = state.view === 'today' && state.todayDays
+      ? ' · last ' + plural(state.todayDays, 'day') : '';
+
     el.resultCount.textContent = state.view === 'sources'
       ? scope + ' · ' + plural(articles.length, 'article')
       : plural(articles.length, 'article') +
-        (isFiltered() ? ' of ' + total : '') + ' · ' + scope;
+        (isFiltered() ? ' of ' + total : '') + span + ' · ' + scope;
   }
 
   // The category index is a column beside the page on wide screens and a select
@@ -1500,6 +1552,9 @@
 
     if (state.view === 'topics') {
       var topics = groupBy(articles, categoryOf);
+      topics.forEach(function (group) {
+        group.articles = freshFirst(group.articles, TOPIC_FRESH_DAYS);
+      });
 
       // The taxonomy has an editorial order of its own; pinning promotes a
       // topic within it rather than reshuffling everything around it.
