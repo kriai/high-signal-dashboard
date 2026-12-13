@@ -11,6 +11,11 @@ from pipeline import (load_summary_retries, prepare_publication,
                       prune_summary_retries, run_scrape, warm_summaries)
 
 
+# Relative to the real clock: the scraper drops stories older than its horizon,
+# so a fixed date here would pass for two weeks and fail ever after.
+SEEN = (datetime.now() - timedelta(days=1)).isoformat(timespec='seconds')
+SEEN_AGAIN = (datetime.now() - timedelta(hours=1)).isoformat(timespec='seconds')
+
 SOURCE = {
     'name': 'Example', 'url': 'https://example.com', 'tier': 'high',
     'category': 'AI Research',
@@ -20,7 +25,7 @@ ARTICLE = {
     'link': 'https://example.com/article', 'source': 'Example',
     'category': 'AI Research', 'signal_score': 80,
     'summary': 'Publisher supplied summary.', 'summary_source': 'feed',
-    'first_seen': '2026-09-10T10:00:00',
+    'first_seen': SEEN,
 }
 HEALTH = {
     'name': 'Example', 'state': 'ok', 'enabled': True, 'articles': 1,
@@ -85,7 +90,7 @@ class PipelineTests(unittest.TestCase):
             'articles': [copy.deepcopy(ARTICLE)],
             'health': [copy.deepcopy(HEALTH)],
         }
-        fresh = dict(ARTICLE, first_seen='2026-09-10T12:00:00', summary='')
+        fresh = dict(ARTICLE, first_seen=SEEN_AGAIN, summary='')
         with patch('scraper.HighSignalScraper.scrape_source',
                    return_value=([fresh], copy.deepcopy(HEALTH))), \
                 patch('scraper.time.sleep'):

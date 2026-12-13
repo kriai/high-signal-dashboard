@@ -25,6 +25,11 @@ LISTING_FETCH_LIMIT = 2 * 1024 * 1024
 SOURCE_BUDGET_SECONDS = 45
 SOURCE_REQUEST_LIMIT = 5
 DEFAULT_RETENTION_HOURS = 72
+# High Signal is a news desk, not an archive. Newsletter and blog home pages
+# list their back catalogue, so without a horizon a year-old post found on one
+# of them sits in the corpus forever and, scored well, leads the front page.
+# A story is dated by its publish date, else by when it was first seen.
+ARTICLE_HORIZON_DAYS = 14
 
 
 def feed_relay_settings():
@@ -1737,6 +1742,7 @@ class HighSignalScraper:
                 for article in articles:
                     article['last_fetched_at'] = fetched_at
                     article['is_stale'] = False
+                self._carry_first_seen(source, articles)
                 try:
                     normalized = normalize_source(source)
                     self.source_batches[source_key(source)] = {
@@ -1778,8 +1784,13 @@ class HighSignalScraper:
         all_articles = []
         for source in enabled:
             all_articles.extend(self._retained_articles(source, include_fresh=True))
+        # Aged out before clustering, so an old copy cannot lead a cluster and
+        # take a fresh copy of the same story down with it.
+        cutoff = datetime.now(timezone.utc) - timedelta(days=ARTICLE_HORIZON_DAYS)
+        current = [a for a in all_articles if self._within_horizon(a, cutoff)]
+        self.run_stats['aged_out'] = len(all_articles) - len(current)
         unique_articles = self.merge_with_previous(
-            self.dedupe(copy.deepcopy(all_articles)))
+            self.dedupe(copy.deepcopy(current)))
         unique_articles.sort(key=lambda x: x['signal_score'], reverse=True)
 
         self.articles = unique_articles
@@ -1796,6 +1807,35 @@ class HighSignalScraper:
               f"from {ok}/{total_sources} working sources")
 
         return unique_articles
+
+    def _carry_first_seen(self, source, articles):
+        """Keep each headline's first sighting in its source's batch.
+
+        The published corpus only remembers what it shows. Once an undated
+        headline ages past the horizon it leaves the corpus, and if its source
+        still lists it, the next scrape would meet it as brand new and put it
+        back on the front page. The batch is saved privately on every run, so it
+        remembers the sighting for as long as the source keeps the headline up.
+        """
+        batch = self.source_batches.get(source_key(source)) or {}
+        known = {a.get('id'): a.get('first_seen')
+                 for a in batch.get('articles') or [] if isinstance(a, dict)}
+        for article in articles:
+            previous = self.previous_by_id.get(article.get('id')) or {}
+            first = (previous.get('first_seen') or previous.get('timestamp') or
+                     known.get(article.get('id')))
+            if first:
+                article['first_seen'] = first
+
+    def _within_horizon(self, article, cutoff):
+        """True unless the story is dated before `cutoff`. Undated ones stay."""
+        previous = self.previous_by_id.get(article.get('id')) or {}
+        moment = (parse_utc(article.get('published')) or
+                  parse_utc(previous.get('published')) or
+                  parse_utc(previous.get('first_seen')) or
+                  parse_utc(article.get('first_seen')) or
+                  parse_utc(article.get('timestamp')))
+        return moment is None or moment >= cutoff
 
     def _retained_articles(self, source, include_fresh=False, now=None):
         """Return a compatible, unexpired source-local batch."""
