@@ -115,21 +115,29 @@
             <a class="hs-tab hs-cut-sm" href="/?view=topics" data-view="topics"><span>Topics</span><span class="hs-tab__num">03</span></a>
             <a class="hs-tab hs-cut-sm" href="/?view=sources" data-view="sources"><span>Sources</span><span class="hs-tab__num">04</span></a>
             <div class="hs-floor hs-cut-sm">
+                <!-- Latest only: pick any number of topics. The picks show as
+                     tags in the filter row below. -->
+                <div class="hs-topics" id="topics" hidden>
+                    <button type="button" class="hs-topics__btn hs-cut-sm" id="topicsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="topicsPanel">
+                        <svg class="hs-symbol" aria-hidden="true"><use href="{{ url_for('static', filename='symbols.svg') }}#ui-topics"/></svg>
+                        <span>Topics</span>
+                        <b class="hs-topics__picked" id="topicsCount" hidden></b>
+                        <svg class="hs-symbol hs-topics__chevron" aria-hidden="true"><use href="{{ url_for('static', filename='symbols.svg') }}#ui-chevron"/></svg>
+                    </button>
+                </div>
                 <span class="hs-floor__label" id="scoreLabel">Signal floor</span>
                 <div class="hs-floor__track" id="scoreSwitch" role="radiogroup" aria-labelledby="scoreLabel">
                     <button class="hs-floor__item hs-cut-sm" role="radio" aria-checked="true" data-score="0">All</button>
                     <button class="hs-floor__item hs-cut-sm" role="radio" aria-checked="false" data-score="75">High signal</button>
                 </div>
             </div>
+            <!-- Outside the floor strip: its cut corners would clip the panel. -->
+            <div class="hs-topics__panel hs-menu" id="topicsPanel" role="group" aria-label="Pick topics" hidden></div>
         </nav>
 
         <!-- Filters set from a headline's source or topic. They have no
              control of their own, so they say so here, removable. -->
         <div class="hs-filters" id="filters" hidden aria-label="Active filters"></div>
-
-        <!-- Latest only: every topic in the feed, busiest first, in two lines
-             at most. What does not fit waits behind the last slot. -->
-        <nav class="hs-topicbar" id="topicBar" hidden aria-label="Topics"></nav>
 
         <!-- Below 960px the category index cannot be a column, so it becomes
              this: the same list, in the same order, one control tall. -->

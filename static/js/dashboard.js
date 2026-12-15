@@ -119,7 +119,7 @@
     minScore: 0,
     query: '',
     source: '',
-    category: '',
+    categories: [],  // picked topics, in the order they were picked; any of them passes
     status: 'loading',      // loading | ready | error
     pollFailures: 0,
     lastSync: null,
@@ -147,7 +147,7 @@
     'status', 'statusChip', 'statusChipText', 'statusPanel',
     'statusPanelList', 'statusPanelAction', 'helpBtn',
     'progress', 'progressBar', 'progressLabel',
-    'filters', 'topicBar', 'newPill', 'moreBtn',
+    'filters', 'topics', 'topicsBtn', 'topicsCount', 'topicsPanel', 'newPill', 'moreBtn',
     'moreMenu', 'markReadBtn', 'sourcesDialog', 'helpDialog', 'sourceList',
     'sourcesSummary', 'addSource', 'addSourceForm', 'discoverSourceBtn',
     'testSourceBtn', 'testPreview', 'sourceDiscovery', 'sourceType',
@@ -521,7 +521,7 @@
     if (isHidden(article.id)) return false;
     if (scoreOf(article) < state.minScore) return false;
     if (state.source && article.source !== state.source) return false;
-    if (!anyTopic && state.category && categoryOf(article) !== state.category) return false;
+    if (!anyTopic && state.categories.length && state.categories.indexOf(categoryOf(article)) === -1) return false;
     if (!query) return true;
     return String(article.title || '').toLowerCase().indexOf(query) !== -1 ||
            String(article.source || '').toLowerCase().indexOf(query) !== -1;
@@ -668,7 +668,9 @@
     if (state.query.trim()) pills.push({ kind: 'query', label: '“' + state.query.trim() + '”' });
     if (state.minScore) pills.push({ kind: 'score', label: 'score ' + state.minScore + '+' });
     if (state.source) pills.push({ kind: 'source', label: state.source });
-    if (state.category) pills.push({ kind: 'category', label: state.category });
+    state.categories.forEach(function (name) {
+      pills.push({ kind: 'category', label: name, value: name });
+    });
     return pills;
   }
 
@@ -680,11 +682,8 @@
   // signal floor is switched on in plain sight beside the tabs, and the search
   // box shows its own query, so a pill for either is the same state said
   // twice.
-  //
-  // The same goes for the topic on Latest, where the topic bar shows it.
   function pillFilters() {
     return activeFilters().filter(function (pill) {
-      if (pill.kind === 'category' && state.view === 'latest') return false;
       return pill.kind !== 'score' && pill.kind !== 'query';
     });
   }
@@ -1554,26 +1553,41 @@
     el.statusChip.setAttribute('aria-expanded', 'false');
   }
 
+  // The row under the tabs says what is filtering the page, each part
+  // removable on its own. Topics wear their mark in their ink, so a pick
+  // reads at a glance; the count says what the picks leave.
   function renderFilters() {
     var pills = pillFilters();
     el.filters.hidden = pills.length === 0;
+    if (!pills.length) {
+      el.filters.innerHTML = '';
+      return;
+    }
+    var shown = state.status === 'ready' ? visibleArticles().length : 0;
     el.filters.innerHTML = pills.map(function (pill) {
+      if (pill.kind === 'category') {
+        return '<button type="button" class="hs-filter hs-filter--topic hs-cut-sm ' + inkClass(pill.value) + '"' +
+          ' data-act="drop-filter" data-value="category" data-topic="' + escapeHtml(pill.value) + '"' +
+          ' title="Remove ' + escapeHtml(pill.value) + '" aria-label="Remove ' + escapeHtml(pill.value) + '">' +
+          icon(categoryStyle(pill.value).symbol, 'hs-filter__mark') +
+          escapeHtml(categoryStyle(pill.value).short || pill.value) + icon('ui-close') + '</button>';
+      }
       return '<button type="button" class="hs-filter hs-cut-sm" data-act="drop-filter"' +
         ' data-value="' + pill.kind + '" title="Remove this filter">' +
         escapeHtml(pill.label) + icon('ui-close') + '</button>';
-    }).join('') + (pills.length
-      ? '<button type="button" class="hs-filter hs-filter--clear" data-act="drop-filter"' +
-        ' data-value="all">Clear all</button>'
-      : '');
+    }).join('') +
+      (state.status === 'ready'
+        ? '<span class="hs-filters__count">' + plural(shown, 'story', 'stories') + '</span>' : '') +
+      '<button type="button" class="hs-filter hs-filter--clear" data-act="drop-filter"' +
+      ' data-value="all">Clear all</button>';
   }
 
-  /* -- Latest's topic bar ------------------------------------------------- */
-
-  // Every topic in the feed as one row of equal buttons, busiest first, each
-  // wearing its ink and mark. It never takes more than two lines: when the
-  // buttons do not fit, the last slot becomes "+N" and the rest wait in its
-  // menu. Counts ignore the topic filter itself (they say what each button
-  // would show) but follow every other filter, search included.
+  /* -- Latest's Topics button --------------------------------------------
+     One button in the tabs row, beside the signal floor: both decide which
+     stories show. It opens a panel with every topic as a checkbox, so
+     picking several is plain; what is picked shows as tags in the row
+     below. Counts ignore the topic picks (they say what each topic holds)
+     but follow every other filter, search included. */
   function topicCounts() {
     var query = state.query.trim().toLowerCase();
     var order = window.HSDesign ? window.HSDesign.categories.map(function (c) { return c.name; }) : [];
@@ -1583,9 +1597,9 @@
       var name = categoryOf(article);
       counts[name] = (counts[name] || 0) + 1;
     });
-    // The topic being read stays in the bar even when nothing matches it,
-    // so it can still be switched off from where it was switched on.
-    if (state.category && !counts[state.category]) counts[state.category] = 0;
+    // A picked topic stays in the list even when nothing matches it, so it
+    // can still be switched off where it was switched on.
+    state.categories.forEach(function (name) { if (!counts[name]) counts[name] = 0; });
     var rank = function (name) {
       var i = order.indexOf(name);
       return i === -1 ? order.length : i;
@@ -1597,103 +1611,51 @@
     });
   }
 
-  function topicMark(name) {
-    return '<span class="hs-topicbar__mark" aria-hidden="true">' +
-      icon(categoryStyle(name).symbol) + '</span>';
+  function topicOption(topic) {
+    var on = state.categories.indexOf(topic.name) !== -1;
+    return '<button type="button" class="hs-topics__item ' + inkClass(topic.name) + '"' +
+      ' data-topic="' + escapeHtml(topic.name) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      '<span class="hs-topics__box" aria-hidden="true">' + icon('ui-tick') + '</span>' +
+      '<span class="hs-topics__mark" aria-hidden="true">' + icon(categoryStyle(topic.name).symbol) + '</span>' +
+      '<span class="hs-topics__name">' + escapeHtml(topic.name) + '</span>' +
+      '<span class="hs-topics__count">' + topic.count + '</span></button>';
   }
 
-  function topicButton(topic) {
-    var all = topic.name === '';
-    var pressed = all ? !state.category : state.category === topic.name;
-    var full = all ? 'All topics' : topic.name;
-    return '<button type="button" class="hs-topicbar__cell hs-cut-sm' +
-      (all ? '' : ' ' + inkClass(topic.name)) + '" data-act="topic"' +
-      ' data-value="' + escapeHtml(topic.name) + '"' +
-      ' aria-pressed="' + (pressed ? 'true' : 'false') + '"' +
-      ' title="' + escapeHtml(full) + ' · ' + plural(topic.count, 'story', 'stories') + '">' +
-      (all ? '' : topicMark(topic.name)) +
-      '<span class="hs-topicbar__label">' +
-        '<span>' + escapeHtml(all ? 'All' : categoryStyle(topic.name).short || topic.name) + '</span>' +
-        '<span class="hs-topicbar__count">' + topic.count + '</span>' +
-      '</span></button>';
-  }
-
-  function topicMenuItem(topic) {
-    return '<button type="button" class="hs-menu__item hs-topicbar__item ' + inkClass(topic.name) + '"' +
-      ' data-act="topic" data-value="' + escapeHtml(topic.name) + '">' +
-      topicMark(topic.name) +
-      '<span class="hs-topicbar__itemname">' + escapeHtml(topic.name) + '</span>' +
-      '<span class="hs-topicbar__count">' + topic.count + '</span></button>';
-  }
-
-  // The first `shown` buttons, and "+N" for the rest. A topic being read that
-  // would fall behind "+N" takes the last visible slot instead, so the bar
-  // always shows what it is filtering by.
-  function paintTopicBar(items, shown) {
-    var visible = items.slice(0, shown);
-    var hidden = items.slice(shown);
-    var picked = -1;
-    hidden.forEach(function (topic, i) { if (topic.name === state.category) picked = i; });
-    if (state.category && picked !== -1 && visible.length > 1) {
-      hidden.unshift(visible.pop());
-      visible.push(hidden.splice(picked + 1, 1)[0]);
-    }
-    el.topicBar.innerHTML = visible.map(topicButton).join('') + (hidden.length
-      ? '<div class="hs-topicbar__more">' +
-          '<button type="button" class="hs-topicbar__cell hs-topicbar__cell--more hs-cut-sm"' +
-          ' data-act="topic-more" aria-haspopup="true" aria-expanded="false"' +
-          ' title="' + plural(hidden.length, 'more topic') + '">' +
-            '<span class="hs-topicbar__label">+' + hidden.length + icon('ui-chevron') + '</span>' +
-          '</button>' +
-          '<div class="hs-menu" hidden>' + hidden.map(topicMenuItem).join('') + '</div>' +
-        '</div>'
-      : '');
-  }
-
-  function topicBarLines() {
-    var tops = [];
-    Array.prototype.forEach.call(el.topicBar.children, function (node) {
-      if (tops.indexOf(node.offsetTop) === -1) tops.push(node.offsetTop);
-    });
-    return tops.length;
-  }
-
-  function renderTopicBar() {
+  function renderTopics() {
     var show = state.view === 'latest' && state.status === 'ready';
-    el.topicBar.hidden = !show;
+    el.topics.hidden = !show;
     if (!show) {
-      el.topicBar.innerHTML = '';
+      closeTopics();
       return;
     }
-    var topics = topicCounts();
-    var total = topics.reduce(function (sum, topic) { return sum + topic.count; }, 0);
-    var items = [{ name: '', count: total }].concat(topics);
-    var shown = items.length;
-    el.topicBar.classList.remove('hs-topicbar--even');
-    paintTopicBar(items, shown);
-    while (topicBarLines() > 2 && shown > 2) {
-      shown -= 1;
-      paintTopicBar(items, shown);
-    }
-    balanceTopicBar();
+    var picked = state.categories.length;
+    el.topicsCount.hidden = !picked;
+    el.topicsCount.textContent = picked ? String(picked) : '';
+    el.topicsBtn.setAttribute('aria-label', picked ? 'Topics, ' + picked + ' picked' : 'Topics');
+    if (el.topicsPanel.hidden) return;
+    var shown = visibleArticles().length;
+    el.topicsPanel.innerHTML =
+      '<div class="hs-topics__grid">' + topicCounts().map(topicOption).join('') + '</div>' +
+      '<div class="hs-topics__foot">' +
+        '<button type="button" class="hs-textbtn hs-topics__clear" data-topics="clear"' +
+        (picked ? '' : ' disabled') + '>Clear all</button>' +
+        '<button type="button" class="hs-btn hs-btn--solid hs-btn--sm hs-cut-sm" data-topics="done">' +
+          'Show ' + plural(shown, 'story', 'stories') + '</button>' +
+      '</div>';
   }
 
-  // Left to wrap on its own, a second line of three buttons stretches each
-  // to a third of the page. Asking every button for an even share of the
-  // line splits the two lines evenly instead; a long name still takes the
-  // room it needs, and if that pushes the bar to a third line it goes back.
-  function balanceTopicBar() {
-    if (topicBarLines() !== 2) return;
-    el.topicBar.style.setProperty('--topic-cols', Math.ceil(el.topicBar.children.length / 2));
-    el.topicBar.classList.add('hs-topicbar--even');
-    if (topicBarLines() > 2) el.topicBar.classList.remove('hs-topicbar--even');
+  function openTopics() {
+    el.topicsPanel.hidden = false;
+    el.topicsBtn.setAttribute('aria-expanded', 'true');
+    renderTopics();
+    var first = el.topicsPanel.querySelector('.hs-topics__item');
+    if (first) first.focus();
   }
 
-  function closeTopicMenu() {
-    var menu = el.topicBar.querySelector('.hs-topicbar__more .hs-menu');
-    if (!menu || menu.hidden) return false;
-    menu.hidden = true;
-    el.topicBar.querySelector('[data-act="topic-more"]').setAttribute('aria-expanded', 'false');
+  function closeTopics() {
+    if (el.topicsPanel.hidden) return false;
+    el.topicsPanel.hidden = true;
+    el.topicsBtn.setAttribute('aria-expanded', 'false');
     return true;
   }
 
@@ -1751,7 +1713,7 @@
     el.grid.dataset.view = state.view;
 
     renderFilters();
-    renderTopicBar();
+    renderTopics();
     renderStatus();
 
     if (state.status === 'loading') {
@@ -2848,7 +2810,7 @@
       var params = new URLSearchParams();
       params.set('view', state.view);
       if (state.source) params.set('source', state.source);
-      if (state.category) params.set('category', state.category);
+      if (state.categories.length) params.set('category', state.categories.join(','));
       if (state.minScore) params.set('min_score', String(state.minScore));
       history.replaceState(null, '', window.location.pathname + '?' + params);
     } catch (error) { /* older browser: the URL just stays put */ }
@@ -2909,16 +2871,20 @@
 
   function setFilter(kind, value) {
     if (kind === 'source') state.source = state.source === value ? '' : value;
-    if (kind === 'category') state.category = state.category === value ? '' : value;
+    if (kind === 'category') {
+      var at = state.categories.indexOf(value);
+      if (at === -1) state.categories.push(value);
+      else state.categories.splice(at, 1);
+    }
     resetPaging();
     syncUrl();
     render();
   }
 
-  function dropFilter(kind) {
+  function dropFilter(kind, value) {
     if (kind === 'all') {
       state.source = '';
-      state.category = '';
+      state.categories = [];
       state.query = '';
       el.search.value = '';
       selectScore(0, { quiet: true });
@@ -2926,7 +2892,11 @@
     if (kind === 'query') { state.query = ''; el.search.value = ''; }
     if (kind === 'score') selectScore(0, { quiet: true });
     if (kind === 'source') state.source = '';
-    if (kind === 'category') state.category = '';
+    if (kind === 'category') {
+      state.categories = value
+        ? state.categories.filter(function (name) { return name !== value; })
+        : [];
+    }
     resetPaging();
     syncUrl();
     render();
@@ -3055,29 +3025,34 @@
 
   el.filters.addEventListener('click', function (event) {
     var trigger = event.target.closest('[data-act="drop-filter"]');
-    if (trigger) dropFilter(trigger.dataset.value);
+    if (trigger) dropFilter(trigger.dataset.value, trigger.dataset.topic);
   });
 
-  el.topicBar.addEventListener('click', function (event) {
-    var trigger = event.target.closest('[data-act]');
-    if (!trigger) return;
-    if (trigger.dataset.act === 'topic-more') {
-      event.stopPropagation();
-      var menu = trigger.nextElementSibling;
-      menu.hidden = !menu.hidden;
-      trigger.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+  el.topicsBtn.addEventListener('click', function (event) {
+    event.stopPropagation();
+    if (!closeTopics()) openTopics();
+  });
+
+  // Picking re-renders the panel in place, so focus goes back to the topic
+  // just pressed and the keyboard keeps its place in the list.
+  el.topicsPanel.addEventListener('click', function (event) {
+    // Picking redraws the panel, so by the time this click reaches the
+    // document its target is gone and would read as a click outside.
+    event.stopPropagation();
+    var item = event.target.closest('[data-topic]');
+    if (item) {
+      var name = item.dataset.topic;
+      setFilter('category', name);
+      var again = Array.prototype.filter.call(el.topicsPanel.querySelectorAll('[data-topic]'),
+        function (node) { return node.dataset.topic === name; })[0];
+      if (again) again.focus();
       return;
     }
-    if (trigger.dataset.act === 'topic') {
-      // "All" clears; the topic being read clears; anything else picks.
-      setFilter('category', trigger.dataset.value || state.category);
-    }
+    var action = event.target.closest('[data-topics]');
+    if (!action) return;
+    if (action.dataset.topics === 'clear') dropFilter('category');
+    if (action.dataset.topics === 'done') { closeTopics(); el.topicsBtn.focus(); }
   });
-
-  // How many buttons fit depends on the width, so a resize refits the bar.
-  window.addEventListener('resize', debounce(function () {
-    if (state.view === 'latest') renderTopicBar();
-  }, 100));
 
   // Anchors in the category index scroll rather than jump, so the reader keeps
   // their place in the page instead of being teleported into it.
@@ -3197,7 +3172,7 @@
 
   document.addEventListener('click', function (event) {
     if (!el.moreMenu.hidden && !event.target.closest('.hs-menuwrap')) closeMoreMenu();
-    if (!event.target.closest('.hs-topicbar__more')) closeTopicMenu();
+    if (!event.target.closest('.hs-topics, .hs-topics__panel')) closeTopics();
     if (!el.statusPanel.hidden && !event.target.closest('.hs-status')) closeStatusPanel();
   });
 
@@ -3388,7 +3363,7 @@
 
     if (event.key === 'Escape') {
       if (!el.moreMenu.hidden) { closeMoreMenu(); return; }
-      if (closeTopicMenu()) { el.topicBar.querySelector('[data-act="topic-more"]').focus(); return; }
+      if (closeTopics()) { el.topicsBtn.focus(); return; }
       if (!el.statusPanel.hidden) { closeStatusPanel(); el.statusChip.focus(); return; }
       if (document.activeElement === el.search) {
         el.search.value = '';
@@ -3455,11 +3430,14 @@
     view: readParam('view') || readPref('hs.view', 'today'),
     score: Number(readParam('min_score') || readPref('hs.minScore', '0')) || 0,
     source: readParam('source') || '',
-    category: readParam('category') || ''
+    // Several topics travel as one comma-separated list; no topic name has a comma.
+    categories: (readParam('category') || '').split(',').map(function (name) {
+      return name.trim();
+    }).filter(Boolean)
   };
 
   state.source = boot.source;
-  state.category = boot.category;
+  state.categories = boot.categories;
 
   selectView(boot.view, { quiet: true });
   selectScore(boot.score, { quiet: true });

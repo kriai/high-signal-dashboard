@@ -55,6 +55,8 @@ sym('ui-help','Keyboard shortcuts','<circle cx="12" cy="12" r="9"/><path d="M9.4
 sym('ui-close','Close','<path d="M6 6 L18 18 M18 6 L6 18"/>')
 sym('ui-plus','Add','<path d="M12 4 V20 M4 12 H20"/>')
 sym('ui-chevron','Open list','<path d="M6 9.5 L12 15.5 L18 9.5"/>')
+sym('ui-tick','Picked','<path d="M5 12.5 L10 17.5 L19 7"/>')
+sym('ui-topics','Topics','<path d="M9.5 6 H20 M9.5 12 H20 M9.5 18 H20"/>'+''.join(f'<circle cx="5" cy="{y}" r="1.6" fill="currentColor" stroke="none"/>' for y in (6,12,18)))
 sym('ui-copy','Copy','<path d="M8 8 H20 V20 H8 Z"/><path d="M16 4 H4 V16"/>')
 sym('ui-download','Download','<path d="M12 3.5 V15 M7 10 L12 15 L17 10 M4 20.5 H20"/>')
 sym('ui-upload','Load from a file','<path d="M12 15 V3.5 M7 8.5 L12 3.5 L17 8.5 M4 20.5 H20"/>')
