@@ -60,6 +60,8 @@
             <a class="lab-tab hs-cut-sm" href="#motion">Motion <span>07</span></a>
             <a class="lab-tab hs-cut-sm" href="#components">Components <span>08</span></a>
             <a class="lab-tab hs-cut-sm" href="#screens">Screens <span>09</span></a>
+            <a class="lab-tab hs-cut-sm" href="#orbs">Orbs <span>10</span></a>
+            <a class="lab-tab hs-cut-sm" href="#beam">Beam <span>11</span></a>
             <span class="lab-tabs__fill hs-cut-sm"></span>
         </nav>
     </header>
@@ -340,6 +342,88 @@
                 </figure>
             </div>
         </section>
+
+        <!-- 10 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="orbs" aria-labelledby="orbs-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="orbs-h">Orbs</h2><span class="hs-seclabel__leader"></span><span>10</span></div>
+            <p class="lab-cap lab-lede">Thinking orbs from libraries.dev: nine dotted spheres, one for each kind of waiting. Their geometry comes from the library; the dots are painted in our inks, fading into the paper behind them. Pick one to see it below in the places the app waits. The app uses searching, in those same places.</p>
+
+            <div class="lab-orbs__bar">
+                <div class="lab-seg" id="orbInk" role="radiogroup" aria-label="Ink">
+                    <button type="button" role="radio" aria-checked="true" data-v="var(--hs-ink)">Ink</button>
+                    <button type="button" role="radio" aria-checked="false" data-v="var(--hs-orange)">Orange</button>
+                    <button type="button" role="radio" aria-checked="false" data-v="var(--hs-anno)">Blue</button>
+                    <button type="button" role="radio" aria-checked="false" data-v="var(--hs-olive-text)">Olive</button>
+                </div>
+                <div class="lab-seg" id="orbSize" role="radiogroup" aria-label="Size">
+                    <button type="button" role="radio" aria-checked="true" data-v="64">64</button>
+                    <button type="button" role="radio" aria-checked="false" data-v="32">32</button>
+                    <button type="button" role="radio" aria-checked="false" data-v="20">20</button>
+                </div>
+                <label class="lab-range lab-orbs__speed"><span>Speed</span><input id="orbSpeed" type="range" min="0.1" max="1.5" step="0.05" value="0.5"><output id="orbSpeedOut">0.5×</output></label>
+            </div>
+
+            <div class="lab-orbs" id="orbGrid" role="radiogroup" aria-label="Orb"></div>
+
+            <h3 class="lab-h3">In place</h3>
+            <div class="lab-demos">
+                <article class="lab-demo lab-demo--wide">
+                    <header class="lab-demo__head"><h3><span>01</span>Feed loading</h3></header>
+                    <div class="lab-demo__stage lab-orbs-load">
+                        <div class="lab-orbs-load__head"><span id="orbLoadHost"></span><span>Gathering today's headlines</span></div>
+                        <div class="hs-skel hs-cut" id="orbSkel"></div>
+                    </div>
+                    <p class="lab-cap">One orb above the placeholder rows while the feed loads: the only thing moving until the stories arrive.</p>
+                </article>
+                <article class="lab-demo">
+                    <header class="lab-demo__head"><h3><span>02</span>Summary on its way</h3></header>
+                    <div class="lab-demo__stage">
+                        <p class="hs-detail__summary lab-orbs-inline"><span id="orbSummaryHost"></span>Fetching publisher summary…</p>
+                    </div>
+                    <p class="lab-cap">The story panel, before the publisher's summary arrives. 20px orb in line with the text.</p>
+                </article>
+                <article class="lab-demo">
+                    <header class="lab-demo__head"><h3><span>03</span>Testing a source</h3></header>
+                    <div class="lab-demo__stage">
+                        <p class="hs-preview__pending"><span id="orbPendingHost"></span>Fetching…</p>
+                    </div>
+                    <p class="lab-cap">Settings, while a new source is fetched for a preview.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- 11 ------------------------------------------------------------ -->
+        <section class="lab-sec" id="beam" aria-labelledby="beam-h">
+            <div class="hs-seclabel"><svg class="hs-symbol hs-symbol--sm" aria-hidden="true"><use data-sym="ui-marker"/></svg>
+                <h2 id="beam-h">Beam</h2><span class="hs-seclabel__leader"></span><span>11</span></div>
+            <p class="lab-cap lab-lede">A soft light that travels round an edge, after libraries.dev's Border beam. Rebuilt here rather than copied: theirs follows rounded corners, ours turns our cut ones. The app runs it on the new-headlines pill; the lead panel is the alternative, not used.</p>
+
+            <div class="lab-orbs__bar">
+                <label class="lab-range lab-orbs__speed"><span>Lap</span><input id="beamLap" type="range" min="1" max="12" step="0.1" value="2.6"><output id="beamLapOut">2.6s</output></label>
+                <label class="lab-range lab-orbs__speed"><span>Tail</span><input id="beamTail" type="range" min="0.08" max="0.5" step="0.01" value="0.28"><output id="beamTailOut">28%</output></label>
+            </div>
+
+            <div class="lab-demos">
+                <article class="lab-demo">
+                    <header class="lab-demo__head"><h3><span>01</span>New headlines</h3>
+                        <button class="lab-btn hs-cut-sm" type="button" id="beamArrive">Simulate new stories</button></header>
+                    <div class="lab-demo__stage lab-beam-stage">
+                        <button class="hs-newpill hs-cut-sm" type="button" id="beamPill" hidden></button>
+                        <p class="lab-cap" id="beamPillNote">No new stories yet.</p>
+                    </div>
+                    <p class="lab-cap">When polling finds new stories the pill appears and the beam runs three laps, then fades. It runs again only when more stories arrive, so it never becomes background motion.</p>
+                </article>
+                <article class="lab-demo">
+                    <header class="lab-demo__head"><h3><span>02</span>Lead panel</h3>
+                        <button class="lab-btn hs-cut-sm" type="button" id="beamLeadToggle">Pause</button></header>
+                    <div class="lab-demo__stage lab-beam-stage">
+                        <div class="lab-beam-lead hs-cut hs-ink-char hs-inked" id="beamLead"><span class="lab-demo-lead__tag">Lead</span></div>
+                    </div>
+                    <p class="lab-cap">A slow, continuous beam on the lead panel instead. It would count as one of the page's few moving things, and under reduced motion becomes a still hairline.</p>
+                </article>
+            </div>
+        </section>
     </main>
 
     <script src="{{ url_for('static', filename='js/design/categories.js') }}"></script>
@@ -347,5 +431,7 @@
     <script type="module" src="{{ url_for('static', filename='js/lab-gfx.js') }}"></script>
     <script type="module" src="{{ url_for('static', filename='js/lab-components.js') }}"></script>
     <script type="module" src="{{ url_for('static', filename='js/lab-screens-frames.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/lab-orbs.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/lab-beam.js') }}"></script>
 </body>
 </html>

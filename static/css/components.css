@@ -1102,3 +1102,11 @@ html[data-theme-switching]::view-transition-new(root) { animation: hs-theme-wipe
   .hs-btn, .hs-tab, .hs-iconbtn, .hs-item__tools, .hs-progress__bar, .hs-toast { transition: none; }
   html { scroll-behavior: auto; }
 }
+
+/* == Waiting ============================================================== */
+/* A thinking orb (gfx/orb.js) marks a wait: the loading view, a summary on
+   its way, a source being tested. It takes the text colour around it. */
+.hs-orb-host { display: inline-flex; flex: none; }
+.hs-orb { display: block; }
+.hs-loading__orb { display: flex; margin: 0 0 var(--hs-space-3); color: var(--hs-ink); }
+.hs-detail__summary--pending { display: flex; align-items: center; gap: var(--hs-space-2); color: var(--hs-muted); }
