@@ -21,7 +21,7 @@
    leaves one stuck on. The controls draw their own pressed state, so the
    phone's grey tap flash would only be a second, different one. */
 .hs-btn, .hs-tab, .hs-iconbtn, .hs-rowbtn, .hs-railbtn, .hs-textbtn, .hs-filter,
-.hs-floor__item, .hs-topicbar__cell, .hs-menu__item, .hs-catindex__link, .hs-story__link {
+.hs-floor__item, .hs-topics__btn, .hs-topics__item, .hs-menu__item, .hs-catindex__link, .hs-story__link {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -234,6 +234,63 @@ select.hs-input {
 @media (hover: hover) { .hs-floor__item:hover { background: color-mix(in oklab, transparent, var(--hs-ink) 8%); } }
 .hs-floor__item[aria-checked='true'] { background: var(--hs-ink); color: var(--hs-on-ink); }
 
+/* Latest's Topics button, first in the floor strip: it filters too. It
+   inks once something is picked and carries the count, so a filtered page
+   is never mistaken for the whole feed. */
+.hs-tabs { position: relative; }
+.hs-topics { display: flex; align-items: center; padding-right: var(--hs-space-3); border-right: var(--hs-rule) solid var(--hs-line); }
+.hs-topics[hidden] { display: none; }
+.hs-topics__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--hs-ink);
+  font: 500 13px/1 var(--hs-font-ui);
+  cursor: pointer;
+}
+.hs-topics__btn .hs-symbol { width: 15px; height: 15px; }
+@media (hover: hover) { .hs-topics__btn:hover { background: color-mix(in oklab, transparent, var(--hs-ink) 8%); } }
+.hs-topics__btn:has(.hs-topics__picked:not([hidden])) { background: var(--hs-ink); color: var(--hs-on-ink); }
+.hs-topics__picked { padding: 2px 5px; background: var(--hs-on-ink); color: var(--hs-ink); font: 600 11px/1 var(--hs-font-mono); }
+.hs-topics__picked[hidden] { display: none; }
+.hs-topics__chevron { transition: transform var(--hs-dur-fast) var(--hs-ease); }
+.hs-topics__btn[aria-expanded='true'] .hs-topics__chevron { transform: rotate(180deg); }
+
+/* The panel: every topic as a checkbox row, two columns, busiest first. */
+.hs-topics__panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(580px, 100%); max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0; }
+.hs-topics__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hs-topics__item {
+  display: grid;
+  grid-template-columns: 16px 26px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 8px var(--hs-space-4);
+  border: 0;
+  background: none;
+  color: var(--hs-ink);
+  font: 13.5px/1.3 var(--hs-font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) { .hs-topics__item:hover { background: color-mix(in oklab, var(--hs-ink) 6%, transparent); } }
+.hs-topics__item:focus-visible { outline: 2px solid var(--hs-ink); outline-offset: -2px; }
+.hs-topics__box { display: grid; place-items: center; width: 16px; height: 16px; box-shadow: inset 0 0 0 1.5px var(--hs-ink); color: var(--hs-on-fill); }
+.hs-topics__box .hs-symbol { width: 13px; height: 13px; opacity: 0; --hs-sym-stroke: 2.25; }
+.hs-topics__item[aria-pressed='true'] .hs-topics__box { background: var(--hs-fill); box-shadow: none; }
+.hs-topics__item[aria-pressed='true'] .hs-topics__box .hs-symbol { opacity: 1; }
+.hs-topics__item[aria-pressed='true'] .hs-topics__name { font-weight: 600; }
+.hs-topics__mark { display: grid; place-items: center; height: 22px; background: var(--hs-fill); color: var(--hs-on-fill); }
+.hs-topics__mark .hs-symbol { width: 14px; height: 14px; }
+.hs-topics__count { font: var(--hs-text-meta)/1 var(--hs-font-mono); color: var(--hs-muted); }
+.hs-topics__foot { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; margin-top: var(--hs-space-1); padding: 10px var(--hs-space-4); border-top: var(--hs-rule) solid var(--hs-line); background: var(--hs-paper); }
+.hs-topics__clear { font: var(--hs-text-meta)/1 var(--hs-font-mono); }
+.hs-topics__clear:disabled { color: var(--hs-muted); text-decoration: none; cursor: default; }
+
 /* replaces .jumpbar: the topic index on narrow screens */
 .hs-jump { display: grid; gap: 6px; }
 
@@ -253,47 +310,12 @@ select.hs-input {
   cursor: pointer;
 }
 .hs-filter .hs-symbol { width: 12px; height: 12px; }
+/* A picked topic: its mark in its ink, on sand, so several read apart. */
+.hs-filter--topic { padding-left: 10px; background: var(--hs-sand); color: var(--hs-ink); font-family: var(--hs-font-ui); font-weight: 500; }
+.hs-filter--topic .hs-filter__mark { width: 14px; height: 14px; color: var(--hs-fill-text); }
+@media (hover: hover) { .hs-filter--topic:hover { background: color-mix(in oklab, var(--hs-sand), var(--hs-ink) 9%); } }
+.hs-filters__count { align-self: center; margin: 0 var(--hs-space-2) 0 var(--hs-space-3); font: var(--hs-text-meta)/1 var(--hs-font-mono); color: var(--hs-muted); }
 .hs-filter--clear { background: transparent; color: var(--hs-ink); text-decoration: underline 1px; text-underline-offset: 3px; }
-
-/* Latest's topic bar: equal buttons that stretch to fill each line, two lines
-   at most (renderTopicBar() moves what does not fit behind "+N"). Each topic
-   wears its ink as a tab with its mark, like a row of the topic index. */
-.hs-topicbar { display: flex; flex-wrap: wrap; gap: var(--hs-seam); margin-top: var(--hs-space-3); }
-.hs-topicbar[hidden] { display: none; }
-.hs-topicbar__cell {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: stretch;
-  min-height: 34px;
-  padding: 0;
-  border: 0;
-  background: var(--hs-sand);
-  color: var(--hs-ink);
-  font: 500 13px/1 var(--hs-font-ui);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--hs-dur-fast) var(--hs-ease), color var(--hs-dur-fast) var(--hs-ease);
-}
-@media (hover: hover) { .hs-topicbar__cell:hover { background: color-mix(in oklab, var(--hs-sand), var(--hs-ink) 9%); } }
-.hs-topicbar__cell[aria-pressed='true'] { background: var(--hs-ink); color: var(--hs-on-ink); }
-.hs-topicbar__cell[aria-pressed='true'] .hs-topicbar__count { color: inherit; }
-.hs-topicbar__mark { flex: none; display: grid; place-items: center; width: 30px; background: var(--hs-fill); color: var(--hs-on-fill); }
-.hs-topicbar__mark .hs-symbol { width: 15px; height: 15px; }
-.hs-topicbar__label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 var(--hs-space-3); }
-.hs-topicbar__count { font: var(--hs-text-meta)/1 var(--hs-font-mono); color: var(--hs-muted); }
-.hs-topicbar__cell--more .hs-topicbar__label { gap: 2px; font: var(--hs-text-meta)/1 var(--hs-font-mono); }
-.hs-topicbar__cell--more .hs-symbol { width: 14px; height: 14px; }
-.hs-topicbar__more { position: relative; flex: 1 1 auto; display: flex; }
-/* balanceTopicBar() sets --topic-cols to split two lines evenly. */
-.hs-topicbar--even > * { flex-basis: calc(100% / var(--topic-cols) - var(--hs-seam)); }
-.hs-topicbar__more > .hs-topicbar__cell { flex: 1; }
-.hs-topicbar__more > .hs-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; }
-.hs-topicbar__item { padding-block: 0; padding-left: 0; min-height: 36px; }
-.hs-topicbar__item .hs-topicbar__mark { align-self: stretch; }
-.hs-topicbar__item .hs-topicbar__mark .hs-symbol { color: inherit; }
-.hs-topicbar__itemname { flex: 1; }
-.hs-topicbar__item:focus-visible .hs-topicbar__count { color: inherit; }
-@media (hover: hover) { .hs-topicbar__item:hover .hs-topicbar__count { color: inherit; } }
 
 /* replaces .newpill: polling never swaps the list; new stories wait here.
    It lines up with the page's left edge like the tabs above it, with the
@@ -1050,7 +1072,13 @@ html[data-theme-switching]::view-transition-new(root) { animation: hs-theme-wipe
   .hs-tabs { flex-wrap: wrap; }
   /* Four tabs fit one row at 390px: 84px each once the gaps go. */
   .hs-tab { flex: 1 1 0; min-width: 0; justify-content: center; gap: 6px; padding-inline: 8px; font-size: 13px; }
-  .hs-floor { flex-basis: 100%; justify-content: space-between; padding-block: 4px; }
+  .hs-floor { flex-basis: 100%; justify-content: flex-end; padding-block: 4px; }
+  .hs-topics { margin-right: auto; padding-right: 0; border-right: 0; }
+  /* With Topics in the strip there is no room for the label on a phone;
+     the radios keep it as their accessible name. */
+  .hs-floor__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hs-floor__item { white-space: nowrap; }
+  .hs-topics__grid { grid-template-columns: minmax(0, 1fr); }
   .hs-lead,
   .hs-sides { grid-template-columns: 1fr; }
   .hs-lead__plate { aspect-ratio: 1.6; }
