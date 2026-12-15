@@ -153,28 +153,63 @@ export const scoreButton = (a, cls) =>
   `<button type="button" tabindex="-1" class="hs-textbtn ${cls}" data-act="expand" aria-expanded="${a.$open ? 'true' : 'false'}"` +
   ` title="Why ${a.signal_score}? Open the score breakdown" aria-label="Signal score ${a.signal_score}. Open the breakdown">${a.signal_score}</button>`;
 
-export const rowButton = (act, icon, label) =>
-  `<button type="button" tabindex="-1" class="hs-rowbtn" data-act="${act}" title="${esc(label)}" aria-label="${esc(label)}">${sym(icon)}</button>`;
+export const rowButton = (act, icon, label, key, extra = '') =>
+  `<button type="button" tabindex="-1" class="hs-rowbtn" data-act="${act}" aria-label="${esc(label)}" data-tip="${esc(key ? `${label} · ${key}` : label)}"${extra}>${sym(icon)}</button>`;
 
 export const bandHead = (label, range) =>
   `<header class="hs-seclabel hs-bandhead">${sym('ui-marker')}<h2>${esc(label)}</h2><span class="hs-seclabel__leader"></span><span>${esc(range)}</span></header>`;
 
 /* == Builders, one per dashboard.js renderer ============================== */
 
+// scorePieces(): the source, then boosts from where it ends, then
+// penalties eating back from the top.
+function scorePieces(a) {
+  const reasons = a.score_reasons || [];
+  const pieces = [];
+  let at = 0;
+  reasons.filter((r) => r.kind === 'source').forEach((r) => {
+    const [label, sub = ''] = String(r.label).split(' -- ');
+    pieces.push({ kind: 'source', from: 0, to: r.delta, delta: r.delta, label, sub });
+    at = r.delta;
+  });
+  reasons.filter((r) => r.kind !== 'source' && r.delta > 0).forEach((r) => {
+    pieces.push({ kind: 'boost', from: at, to: at + r.delta, delta: r.delta, label: r.label });
+    at += r.delta;
+  });
+  reasons.filter((r) => r.kind !== 'source' && r.delta < 0).forEach((r) => {
+    pieces.push({ kind: 'penalty', from: at + r.delta, to: at, delta: r.delta, label: r.label });
+    at += r.delta;
+  });
+  return pieces;
+}
+
+const HIGH_SIGNAL = 75;
+const pct = (v) => Math.max(0, Math.min(100, v));
+const signed = (p) => p.kind === 'source' ? String(p.delta) : (p.delta > 0 ? '+' : '−') + Math.abs(p.delta);
+const shortTier = (t) => String(t).split(',')[0].replace(/ or aggregator$/, '').replace(/^general tech press$/, 'general press');
+const pieceLabel = (p) => `<span class="hs-why__what">${esc(p.label)}${p.sub ? ` <span class="hs-why__sub">· ${esc(shortTier(p.sub))}</span>` : ''}</span>`;
+
 // renderScoreBreakdown()
 export function breakdown(a) {
-  const reasons = a.score_reasons || [];
-  if (!reasons.length) {
+  const pieces = scorePieces(a);
+  if (!pieces.length) {
     return '<p class="hs-detail__empty">This headline was cached before scores became itemised. It will pick up a breakdown on the next scrape.</p>';
   }
-  const rows = reasons.map((r) => {
-    const delta = r.delta || 0;
-    const penalty = delta < 0 ? ' hs-bd__bar--penalty' : '';
-    return `<div class="hs-bd__row"><span class="hs-bd__label">${esc(r.label)}</span>` +
-      `<span class="hs-bd__track"><span class="hs-bd__bar${penalty}" style="width:${Math.min(100, Math.abs(delta) * 1.4)}%"></span></span>` +
-      `<span class="hs-bd__delta${delta < 0 ? ' hs-bd__delta--penalty' : ''}">${delta > 0 ? '+' : ''}${delta}</span></div>`;
-  }).join('');
-  return `<div class="hs-bd">${rows}<div class="hs-bd__row hs-bd__total"><span class="hs-bd__label">Signal score</span><span class="hs-bd__spacer"></span><span class="hs-bd__delta">${a.signal_score}</span></div></div>`;
+  const score = a.signal_score;
+  const penalties = pieces.some((p) => p.kind === 'penalty');
+  const order = [...pieces].sort((x, y) => (y.from + y.to) - (x.from + x.to));
+  const row = (p) => `<li class="hs-why__item hs-why__item--${p.kind}"><span class="hs-why__swatch"></span><b class="hs-why__num">${signed(p)}</b>${pieceLabel(p)}</li>`;
+  return `<section class="hs-why" aria-label="Why this score">
+    <div class="hs-why__head"><span class="hs-why__score">${score}<small>/100</small></span><span class="hs-why__verdict${score >= HIGH_SIGNAL ? '' : ' hs-why__verdict--low'}">${score >= HIGH_SIGNAL ? 'HIGH SIGNAL' : 'below high signal'}</span></div>
+    <div class="hs-why__chart" style="--rows:${order.length}">
+      <div class="hs-why__track"><div class="hs-why__bar${penalties ? ' hs-why__bar--penalties' : ''}">${pieces.map((p) =>
+        `<i class="hs-why__piece hs-why__piece--${p.kind}" style="left:${pct(p.from)}%;width:${pct(p.to) - pct(p.from)}%"></i>`).join('')}<i class="hs-why__at" style="left:${pct(score)}%"></i><i class="hs-why__line" style="left:${HIGH_SIGNAL}%"><span>high signal · ${HIGH_SIGNAL}</span></i></div></div>
+      <div class="hs-why__hanging">${order.map((p, i) =>
+        `<span class="hs-why__hang${p.kind === 'penalty' ? ' hs-why__hang--penalty' : ''}" style="--x:${pct((p.from + p.to) / 2).toFixed(2)};--row:${i}"><b class="hs-why__num">${signed(p)}</b>${pieceLabel(p)}</span>`).join('')}</div>
+      <div class="hs-why__ends"><span>0</span><span>100</span></div>
+    </div>
+    <div class="hs-why__legend"><p class="hs-why__group">Starts from the source</p><ul class="hs-why__list">${pieces.filter((p) => p.kind === 'source').map(row).join('')}</ul>${pieces.length > 1 ? `<p class="hs-why__group">The headline</p><ul class="hs-why__list">${pieces.filter((p) => p.kind !== 'source').map(row).join('')}</ul>` : ''}</div>
+  </section>`;
 }
 
 // renderDetail()
@@ -185,25 +220,21 @@ export function detail(a) {
     ? 'Summary unavailable. Open the original for the full story.'
     : 'Fetching publisher summary...');
   const fetched = parseDate(a.last_fetched_at);
+  const when = (d) => d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const facts = [
-    age.text ? (age.estimated ? 'First seen ' : 'Published ') + (age.date ? age.date.toLocaleString() : '—') : null,
-    'Source: ' + a.source,
-    'Category: ' + categoryOf(a),
-    a.summary_source ? 'Summary: ' + a.summary_source : null,
-    a.is_stale ? 'Source fetch failed; showing the last successful copy from ' + (fetched ? fetched.toLocaleString() : 'an earlier run') : null,
-    also.length ? 'Also carried by ' + also.join(', ') : null,
+    age.date ? (age.estimated ? 'First seen ' : 'Published ') + when(age.date) : null,
+    also.length ? 'Also in ' + also.join(', ') : 'No other sources yet',
+    a.is_stale ? 'Source fetch failed; this copy is from ' + (fetched ? when(fetched) : 'an earlier run') : null,
   ].filter(Boolean);
-  return `<div class="hs-detail">
-    <p class="hs-detail__summary">${esc(summary)}</p>
-    <ul class="hs-detail__facts">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
-    <div class="hs-seclabel hs-detail__heading">${sym('ui-marker', 'hs-symbol--sm')}<h3 class="hs-mono" style="margin:0;font:inherit">Why this score</h3><span class="hs-seclabel__leader"></span><span>${a.signal_score}</span></div>
-    ${breakdown(a)}
-    <div class="hs-detail__actions">
-      <a class="hs-btn hs-btn--solid hs-btn--sm hs-cut-sm" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer" data-act="open">${sym('ui-arrow-out')}Open original</a>
-      <button type="button" class="hs-btn hs-btn--sm hs-cut-sm" data-act="toggle-read">${a.$read ? 'Mark unread' : 'Mark read'}</button>
-      <button type="button" class="hs-btn hs-btn--ghost hs-btn--sm hs-cut-sm" data-act="filter-source" data-value="${esc(a.source)}">Only this source</button>
+  return `<div class="hs-detail"><div class="hs-detail__body">
+    <div class="hs-detail__main"><p class="hs-detail__summary">${esc(summary)}</p>${breakdown(a)}</div>
+    <div class="hs-detail__rail">
+      <a class="hs-railbtn hs-railbtn--solid" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer" data-act="open">${sym('ui-arrow-out')}<span>Open original<small>${esc(a.source)}</small></span></a>
+      <button type="button" class="hs-railbtn" data-act="toggle-read" aria-pressed="${a.$read ? 'true' : 'false'}">${sym('ui-read')}<span>${a.$read ? 'Mark unread' : 'Mark read'}<small>or press m</small></span></button>
+      <button type="button" class="hs-railbtn" data-act="filter-source" data-value="${esc(a.source)}">${sym('ui-chevrons')}<span>More from ${esc(a.source)}<small>only this source</small></span></button>
+      <p class="hs-detail__facts">${facts.map((f) => `<span>${esc(f)}</span>`).join('')}</p>
     </div>
-  </div>`;
+  </div></div>`;
 }
 
 // renderLead()
@@ -265,7 +296,7 @@ export function item(a, meta, { swatch = true, open = false, flagged = false } =
       <h3 class="hs-item__title">${storyLink(a)}</h3>
       <p class="hs-meta">${metaLine([...meta, staleNote(a)])}${newTag(a)}</p>
     </div>
-    <div class="hs-item__end"><div class="hs-item__tools">${rowButton('expand', 'ui-marker', 'Why this score')}${rowButton('toggle-read', 'ui-read', a.$read ? 'Mark unread' : 'Mark read')}${rowButton('hide', 'ui-hide', 'Hide this headline')}</div>${flagged ? flag(a) : ''}</div>
+    <div class="hs-item__end"><div class="hs-item__tools">${rowButton('expand', 'ui-chevron', a.$open ? 'Close details' : 'Details and score', 'Space', ` aria-expanded="${a.$open ? 'true' : 'false'}"`)}${rowButton('toggle-read', 'ui-read', a.$read ? 'Mark unread' : 'Mark read', 'm')}${rowButton('hide', 'ui-hide', 'Hide this headline', 'x')}</div>${flagged ? flag(a) : ''}</div>
     ${open || a.$open ? detail(a) : ''}
   </li>`;
 }
@@ -276,10 +307,10 @@ export const worth = (a, withTopic) => item(a, withTopic
 
 // renderRest()
 export function rest(items) {
-  const base = Math.floor(items.length / 3);
-  const extra = items.length % 3;
+  const base = Math.floor(items.length / 2);
+  const extra = items.length % 2;
   let cursor = 0;
-  const columns = [0, 1, 2].map((c) => {
+  const columns = [0, 1].map((c) => {
     const size = base + (c < extra ? 1 : 0);
     const column = items.slice(cursor, cursor + size);
     cursor += size;

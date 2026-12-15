@@ -288,7 +288,7 @@ function toggleExpanded(id) {
   render();
   if (state.expandedId) {
     const panel = $('.hs-detail', el.grid);
-    growBars($$('.hs-bd__bar', panel));
+    growBars($$('.hs-why__piece', panel));
     panel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 }

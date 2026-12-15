@@ -4,6 +4,8 @@
    same one. Only line generators are used for stories: the chosen style is
    thin line drawing. Anything not listed (including a new category a source
    introduces) falls back to charcoal, the plain ring and radial lines.
+   `short` is the name where space is tight (Latest's topic bar); the full
+   name stays everywhere else, and in that bar's tooltip and overflow menu.
 
    A classic script rather than a module, so dashboard.js can read it the
    same way /lab does: window.HSDesign.categoryStyle(name). */
@@ -11,21 +13,21 @@
   'use strict';
 
   var CATEGORIES = [
-    { name: 'Models & Releases',         ink: 'orange', symbol: 'cat-models', generator: 'orbital' },
-    { name: 'Funding & M&A',             ink: 'orange', symbol: 'cat-funding', generator: 'spiral' },
-    { name: 'AI Tools & Agents',         ink: 'orange', symbol: 'cat-agents', generator: 'network' },
-    { name: 'Science & Space',           ink: 'orange', symbol: 'cat-science', generator: 'orbital' },
-    { name: 'AI Research',               ink: 'blue',   symbol: 'cat-research', generator: 'radial' },
-    { name: 'Crypto & Fintech',          ink: 'blue',   symbol: 'cat-crypto', generator: 'interference' },
-    { name: 'Security',                  ink: 'blue',   symbol: 'cat-security', generator: 'interference' },
-    { name: 'Big Tech',                  ink: 'blue',   symbol: 'cat-bigtech', generator: 'globe' },
-    { name: 'Enterprise AI',             ink: 'blue',   symbol: 'cat-enterprise', generator: 'network' },
-    { name: 'Chips & Hardware',          ink: 'olive',  symbol: 'cat-chips', generator: 'circuit' },
-    { name: 'Business & Markets',        ink: 'olive',  symbol: 'cat-business', generator: 'contour' },
-    { name: 'Policy & Regulation',       ink: 'olive',  symbol: 'cat-policy', generator: 'contour' },
-    { name: 'Data & Infrastructure',     ink: 'olive',  symbol: 'cat-data', generator: 'circuit' },
-    { name: 'Engineering & Open Source', ink: 'char',   symbol: 'cat-engineering', generator: 'symbols' },
-    { name: 'Other',                     ink: 'char',   symbol: 'cat-other', generator: 'radial' }
+    { name: 'Models & Releases',         ink: 'orange', symbol: 'cat-models', generator: 'orbital', short: 'Models' },
+    { name: 'Funding & M&A',             ink: 'orange', symbol: 'cat-funding', generator: 'spiral', short: 'Funding' },
+    { name: 'AI Tools & Agents',         ink: 'orange', symbol: 'cat-agents', generator: 'network', short: 'Agents' },
+    { name: 'Science & Space',           ink: 'orange', symbol: 'cat-science', generator: 'orbital', short: 'Science' },
+    { name: 'AI Research',               ink: 'blue',   symbol: 'cat-research', generator: 'radial', short: 'Research' },
+    { name: 'Crypto & Fintech',          ink: 'blue',   symbol: 'cat-crypto', generator: 'interference', short: 'Crypto' },
+    { name: 'Security',                  ink: 'blue',   symbol: 'cat-security', generator: 'interference', short: 'Security' },
+    { name: 'Big Tech',                  ink: 'blue',   symbol: 'cat-bigtech', generator: 'globe', short: 'Big Tech' },
+    { name: 'Enterprise AI',             ink: 'blue',   symbol: 'cat-enterprise', generator: 'network', short: 'Enterprise' },
+    { name: 'Chips & Hardware',          ink: 'olive',  symbol: 'cat-chips', generator: 'circuit', short: 'Chips' },
+    { name: 'Business & Markets',        ink: 'olive',  symbol: 'cat-business', generator: 'contour', short: 'Markets' },
+    { name: 'Policy & Regulation',       ink: 'olive',  symbol: 'cat-policy', generator: 'contour', short: 'Policy' },
+    { name: 'Data & Infrastructure',     ink: 'olive',  symbol: 'cat-data', generator: 'circuit', short: 'Data' },
+    { name: 'Engineering & Open Source', ink: 'char',   symbol: 'cat-engineering', generator: 'symbols', short: 'Open source' },
+    { name: 'Other',                     ink: 'char',   symbol: 'cat-other', generator: 'radial', short: 'Other' }
   ];
 
   var FALLBACK = { ink: 'char', symbol: 'cat-other', generator: 'radial' };

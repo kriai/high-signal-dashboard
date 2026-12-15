@@ -17,6 +17,21 @@
 .hs-cut:focus-visible,
 .hs-cut-sm:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
 
+/* Hover styles live in @media (hover: hover), so a tap on a phone never
+   leaves one stuck on. The controls draw their own pressed state, so the
+   phone's grey tap flash would only be a second, different one. */
+.hs-btn, .hs-tab, .hs-iconbtn, .hs-rowbtn, .hs-railbtn, .hs-textbtn, .hs-filter,
+.hs-floor__item, .hs-topicbar__cell, .hs-menu__item, .hs-catindex__link, .hs-story__link {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Rings drawn with box-shadow vanish in forced-colours mode; the states
+   they mark (selected, read, below the line) keep a real outline there. */
+@media (forced-colors: active) {
+  .hs-poster[data-selected='true'], .hs-candidate--selected { outline: 3px solid Highlight; outline-offset: -3px; }
+  [data-read='true'] .hs-flag, .hs-why__verdict--low { outline: 1px solid CanvasText; outline-offset: -1px; }
+}
+
 .hs-mono { font-family: var(--hs-font-mono); }
 .hs-visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -37,7 +52,7 @@
   text-underline-offset: 3px;
   transition: text-decoration-color var(--hs-dur-fast) var(--hs-ease);
 }
-.hs-textbtn:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .hs-textbtn:hover { text-decoration-color: currentColor; } }
 
 /* == Buttons ==============================================================
    replaces .btn / .slant: solid for the one action that matters, quiet
@@ -59,11 +74,11 @@
   transition: background var(--hs-dur-fast) var(--hs-ease), color var(--hs-dur-fast) var(--hs-ease);
 }
 .hs-btn .hs-symbol { width: 16px; height: 16px; }
-.hs-btn:hover { background: color-mix(in oklab, var(--hs-sand), var(--hs-ink) 9%); }
+@media (hover: hover) { .hs-btn:hover { background: color-mix(in oklab, var(--hs-sand), var(--hs-ink) 9%); } }
 .hs-btn--solid { background: var(--hs-ink); color: var(--hs-on-ink); }
-.hs-btn--solid:hover { background: color-mix(in oklab, var(--hs-ink), var(--hs-paper) 18%); }
+@media (hover: hover) { .hs-btn--solid:hover { background: color-mix(in oklab, var(--hs-ink), var(--hs-paper) 18%); } }
 .hs-btn--ghost { background: transparent; }
-.hs-btn--ghost:hover { background: color-mix(in oklab, transparent, var(--hs-ink) 8%); }
+@media (hover: hover) { .hs-btn--ghost:hover { background: color-mix(in oklab, transparent, var(--hs-ink) 8%); } }
 .hs-btn--sm { min-height: 32px; padding: 0 var(--hs-space-3); font-size: 12.5px; }
 .hs-btn--icon { width: 40px; padding: 0; }
 .hs-btn--sm.hs-btn--icon { width: 32px; }
@@ -73,7 +88,7 @@
 /* On an inked card the solid button is the card's text colour. */
 .hs-inked .hs-btn--solid { background: var(--hs-on-fill); color: var(--hs-fill); }
 .hs-inked .hs-btn--ghost { color: var(--hs-on-fill); }
-.hs-inked .hs-btn--ghost:hover { background: color-mix(in oklab, transparent, var(--hs-on-fill) 14%); }
+@media (hover: hover) { .hs-inked .hs-btn--ghost:hover { background: color-mix(in oklab, transparent, var(--hs-on-fill) 14%); } }
 
 /* == Fields =============================================================== */
 .hs-field { display: grid; gap: 6px; }
@@ -172,8 +187,8 @@ select.hs-input {
   transition: background var(--hs-dur-fast) var(--hs-ease), color var(--hs-dur-fast) var(--hs-ease);
 }
 .hs-iconbtn .hs-symbol { width: 18px; height: 18px; }
-.hs-iconbtn:hover,
 .hs-iconbtn[aria-expanded='true'] { background: var(--hs-ink); color: var(--hs-on-ink); }
+@media (hover: hover) { .hs-iconbtn:hover { background: var(--hs-ink); color: var(--hs-on-ink); } }
 
 /* == View tabs and the signal floor =======================================
    replaces .drawers / .floor: numbered cut-corner tabs on one rail; the
@@ -191,7 +206,7 @@ select.hs-input {
   transition: background var(--hs-dur) var(--hs-ease), color var(--hs-dur) var(--hs-ease);
 }
 .hs-tab__num { font: 400 10px/1 var(--hs-font-mono); color: var(--hs-muted); }
-.hs-tab:hover { background: color-mix(in oklab, var(--hs-sand), var(--hs-ink) 9%); }
+@media (hover: hover) { .hs-tab:hover { background: color-mix(in oklab, var(--hs-sand), var(--hs-ink) 9%); } }
 .hs-tab[aria-current='page'] { background: var(--hs-ink); color: var(--hs-on-ink); }
 .hs-tab[aria-current='page'] .hs-tab__num { color: inherit; }
 
@@ -216,7 +231,7 @@ select.hs-input {
   font: 500 11.5px/1 var(--hs-font-mono);
   cursor: pointer;
 }
-.hs-floor__item:hover { background: color-mix(in oklab, transparent, var(--hs-ink) 8%); }
+@media (hover: hover) { .hs-floor__item:hover { background: color-mix(in oklab, transparent, var(--hs-ink) 8%); } }
 .hs-floor__item[aria-checked='true'] { background: var(--hs-ink); color: var(--hs-on-ink); }
 
 /* replaces .jumpbar: the topic index on narrow screens */
@@ -239,6 +254,46 @@ select.hs-input {
 }
 .hs-filter .hs-symbol { width: 12px; height: 12px; }
 .hs-filter--clear { background: transparent; color: var(--hs-ink); text-decoration: underline 1px; text-underline-offset: 3px; }
+
+/* Latest's topic bar: equal buttons that stretch to fill each line, two lines
+   at most (renderTopicBar() moves what does not fit behind "+N"). Each topic
+   wears its ink as a tab with its mark, like a row of the topic index. */
+.hs-topicbar { display: flex; flex-wrap: wrap; gap: var(--hs-seam); margin-top: var(--hs-space-3); }
+.hs-topicbar[hidden] { display: none; }
+.hs-topicbar__cell {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: var(--hs-sand);
+  color: var(--hs-ink);
+  font: 500 13px/1 var(--hs-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--hs-dur-fast) var(--hs-ease), color var(--hs-dur-fast) var(--hs-ease);
+}
+@media (hover: hover) { .hs-topicbar__cell:hover { background: color-mix(in oklab, var(--hs-sand), var(--hs-ink) 9%); } }
+.hs-topicbar__cell[aria-pressed='true'] { background: var(--hs-ink); color: var(--hs-on-ink); }
+.hs-topicbar__cell[aria-pressed='true'] .hs-topicbar__count { color: inherit; }
+.hs-topicbar__mark { flex: none; display: grid; place-items: center; width: 30px; background: var(--hs-fill); color: var(--hs-on-fill); }
+.hs-topicbar__mark .hs-symbol { width: 15px; height: 15px; }
+.hs-topicbar__label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 var(--hs-space-3); }
+.hs-topicbar__count { font: var(--hs-text-meta)/1 var(--hs-font-mono); color: var(--hs-muted); }
+.hs-topicbar__cell--more .hs-topicbar__label { gap: 2px; font: var(--hs-text-meta)/1 var(--hs-font-mono); }
+.hs-topicbar__cell--more .hs-symbol { width: 14px; height: 14px; }
+.hs-topicbar__more { position: relative; flex: 1 1 auto; display: flex; }
+/* balanceTopicBar() sets --topic-cols to split two lines evenly. */
+.hs-topicbar--even > * { flex-basis: calc(100% / var(--topic-cols) - var(--hs-seam)); }
+.hs-topicbar__more > .hs-topicbar__cell { flex: 1; }
+.hs-topicbar__more > .hs-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; }
+.hs-topicbar__item { padding-block: 0; padding-left: 0; min-height: 36px; }
+.hs-topicbar__item .hs-topicbar__mark { align-self: stretch; }
+.hs-topicbar__item .hs-topicbar__mark .hs-symbol { color: inherit; }
+.hs-topicbar__itemname { flex: 1; }
+.hs-topicbar__item:focus-visible .hs-topicbar__count { color: inherit; }
+@media (hover: hover) { .hs-topicbar__item:hover .hs-topicbar__count { color: inherit; } }
 
 /* replaces .newpill: polling never swaps the list; new stories wait here.
    It lines up with the page's left edge like the tabs above it, with the
@@ -301,10 +356,16 @@ select.hs-input {
 /* A story's headline link. Read headlines step back; the selected one (j/k)
    carries a bar on its leading edge. */
 .hs-story__link { color: inherit; text-decoration: none; }
-.hs-story__link:hover { text-decoration: underline 1px; text-underline-offset: 0.16em; }
+@media (hover: hover) { .hs-story__link:hover { text-decoration: underline 1px; text-underline-offset: 0.16em; } }
 .hs-story__link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 [data-read='true'] .hs-story__link { color: var(--hs-muted); }
-.hs-inked[data-read='true'] .hs-story__link { color: inherit; text-decoration: line-through 1px; text-decoration-color: color-mix(in oklab, currentColor 50%, transparent); }
+.hs-inked[data-read='true'] .hs-story__link { color: color-mix(in oklab, var(--hs-on-fill) 70%, var(--hs-fill)); }
+/* A read story says so in words, next to its meta; on an inked card, as a
+   solid ink chip so it reads on any colour. It is always in the markup and
+   shows as soon as the story is marked, without waiting for a render. */
+.hs-readmark { display: none; margin-left: 8px; padding: 2px 6px; background: color-mix(in oklab, var(--hs-ink) 9%, transparent); color: var(--hs-ink); font: 500 11px/1.2 var(--hs-font-mono); white-space: nowrap; vertical-align: 1px; }
+[data-read='true'] .hs-readmark { display: inline-block; }
+.hs-inked[data-read='true'] .hs-readmark { background: var(--hs-ink); color: var(--hs-on-ink); }
 
 /* == Section label ========================================================
    replaces .band__head. The marker, the label, a dotted leader, the range.
@@ -388,9 +449,9 @@ select.hs-input {
    row swaps the flag for the tools, so the headline's width never moves. */
 .hs-item__end { display: grid; align-self: start; justify-items: end; }
 .hs-item__end > * { grid-area: 1 / 1; }
-.hs-item:hover .hs-flag,
 .hs-item:focus-within .hs-flag,
 .hs-item[data-selected='true'] .hs-flag { opacity: 0; pointer-events: none; }
+@media (hover: hover) { .hs-item:hover .hs-flag { opacity: 0; pointer-events: none; } }
 /* The one mark a row can carry, only on stories at or above the line. A read
    story's flag drops to an outline, like the rest of a read row. */
 .hs-flag {
@@ -411,9 +472,9 @@ select.hs-input {
 .hs-flag i { width: 7px; height: 7px; background: currentColor; transform: rotate(45deg); }
 [data-read='true'] .hs-flag { background: transparent; color: var(--hs-muted); box-shadow: inset 0 0 0 1px currentColor; }
 .hs-item__tools { display: flex; gap: 2px; opacity: 0; transition: opacity var(--hs-dur-fast) var(--hs-ease); }
-.hs-item:hover .hs-item__tools,
 .hs-item:focus-within .hs-item__tools,
 .hs-item[data-selected='true'] .hs-item__tools { opacity: 1; }
+@media (hover: hover) { .hs-item:hover .hs-item__tools { opacity: 1; } }
 .hs-item[data-selected='true']::before {
   content: '';
   position: absolute;
@@ -434,8 +495,9 @@ select.hs-input {
 .hs-restitem { position: relative; }
 .hs-restitem[data-selected='true']::before { content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px; background: var(--hs-ink); }
 
-/* Small square icon buttons on a row: hide, mark read. */
+/* Small square icon buttons on a row: details, mark read, hide. */
 .hs-rowbtn {
+  position: relative;
   display: grid;
   place-items: center;
   width: 28px;
@@ -447,11 +509,34 @@ select.hs-input {
   cursor: pointer;
 }
 .hs-rowbtn .hs-symbol { width: 16px; height: 16px; }
-.hs-rowbtn:hover { color: var(--hs-ink); background: color-mix(in oklab, transparent, var(--hs-ink) 8%); }
+@media (hover: hover) { .hs-rowbtn:hover { color: var(--hs-ink); background: color-mix(in oklab, transparent, var(--hs-ink) 8%); } }
+.hs-rowbtn[data-act='expand'] .hs-symbol { transition: transform var(--hs-dur-fast) var(--hs-ease); }
+.hs-rowbtn[aria-expanded='true'] { color: var(--hs-ink); }
+.hs-rowbtn[aria-expanded='true'] .hs-symbol { transform: rotate(180deg); }
+/* Its name and key, under it, a beat after the pointer arrives. It hangs
+   below rather than above because a card's cut corners clip anything that
+   leaves the card, and below is still inside it. */
+.hs-rowbtn[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  padding: 4px 7px;
+  background: var(--hs-ink);
+  color: var(--hs-on-ink);
+  font: 500 11px/1.2 var(--hs-font-mono);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--hs-dur-fast) var(--hs-ease) 0s;
+}
+.hs-rowbtn[data-tip]:focus-visible::after { opacity: 1; transition-delay: 150ms; }
+@media (hover: hover) { .hs-rowbtn[data-tip]:hover::after { opacity: 1; transition-delay: 150ms; } }
 
 /* == The rest ============================================================
-   replaces renderRest(): three columns read down, a title per line. */
-.hs-rest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--hs-space-6); }
+   replaces renderRest(): two columns read down, a title per line. */
+.hs-rest { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--hs-space-6); }
 .hs-rest__col { margin: 0; padding: 0; list-style: none; }
 .hs-restitem {
   display: grid;
@@ -470,37 +555,141 @@ select.hs-input {
 
 /* == The detail panel ("Why 90?") ========================================
    replaces renderDetail() and renderScoreBreakdown(). Opens under its story
-   in place; the summary is set for reading. */
+   in place: what it says and why it scored that in the main column, what you
+   can do with it in a rail beside them, the facts at the rail's foot. Both
+   halves answer to their own width, not the window's, because the same
+   panel opens under a full-width row and inside a half-width card. */
 .hs-detail {
   grid-column: 1 / -1;
   margin-top: var(--hs-space-3);
-  padding: var(--hs-space-5);
   background: var(--hs-paper);
   color: var(--hs-ink);
   border-top: var(--hs-rule-strong) solid var(--hs-ink);
+  container: detail / inline-size;
   /* An inked card's colours stop at the panel. */
   --hs-fill: var(--hs-ink);
   --hs-on-fill: var(--hs-on-ink);
 }
-.hs-detail__summary { max-width: var(--hs-measure); margin: 0 0 var(--hs-space-4); font: var(--hs-text-reading)/var(--hs-lead-reading) var(--hs-font-ui); }
-.hs-detail__facts { margin: 0 0 var(--hs-space-5); padding: 0; list-style: none; font: var(--hs-text-meta)/1.5 var(--hs-font-mono); color: var(--hs-muted); }
-.hs-detail__facts li { display: flex; gap: var(--hs-space-2); padding: 5px 0; border-top: var(--hs-rule) solid var(--hs-line); }
-.hs-detail__facts li::before { content: '◇'; font-size: 9px; line-height: 16px; }
-.hs-detail__heading { margin: 0 0 var(--hs-space-3); }
-.hs-detail__actions { display: flex; flex-wrap: wrap; gap: var(--hs-space-2); margin-top: var(--hs-space-5); }
-.hs-detail__empty { font: var(--hs-text-meta)/1.5 var(--hs-font-mono); color: var(--hs-muted); }
+.hs-detail__body { display: grid; grid-template-columns: minmax(0, 1fr) 184px; }
+.hs-detail__main { container: why / inline-size; min-width: 0; display: grid; gap: var(--hs-space-5); align-content: start; padding: var(--hs-space-5); }
+.hs-detail__summary { max-width: var(--hs-measure); margin: 0; font: var(--hs-text-reading)/var(--hs-lead-reading) var(--hs-font-ui); }
+.hs-detail__empty { margin: 0; font: var(--hs-text-meta)/1.5 var(--hs-font-mono); color: var(--hs-muted); }
 
-/* The score breakdown: the one chart in the app, and every number in it is
-   the scorer's. Penalties are the only orange. */
-.hs-bd { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(80px, 2fr) 44px; gap: 10px var(--hs-space-4); align-items: center; max-width: 760px; }
-.hs-bd__label { font: 13.5px/1.3 var(--hs-font-ui); }
-.hs-bd__track { height: 8px; background: color-mix(in oklab, var(--hs-ink) 10%, transparent); }
-.hs-bd__bar { display: block; height: 100%; background: var(--hs-ink); transform-origin: left; }
-.hs-bd__bar--penalty { background: var(--hs-orange); }
-.hs-bd__delta { font: 500 12px/1 var(--hs-font-mono); text-align: right; }
-.hs-bd__delta--penalty { color: var(--hs-orange-text); }
-.hs-bd__row { display: contents; }
-.hs-bd__total > * { padding-top: 10px; border-top: var(--hs-rule-strong) solid var(--hs-ink); font-weight: 600; }
+.hs-detail__rail { display: flex; flex-direction: column; gap: var(--hs-seam); padding-left: var(--hs-seam); }
+.hs-railbtn {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 0;
+  background: var(--hs-sand);
+  color: var(--hs-ink);
+  font: 500 13.5px/1.25 var(--hs-font-ui);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--hs-dur-fast) var(--hs-ease);
+}
+.hs-railbtn .hs-symbol { width: 18px; height: 18px; }
+.hs-railbtn small { display: block; margin-top: 2px; font: 11px/1.3 var(--hs-font-mono); color: var(--hs-muted); overflow-wrap: anywhere; }
+@media (hover: hover) { .hs-railbtn:hover { background: color-mix(in oklab, var(--hs-sand), var(--hs-ink) 9%); } }
+.hs-railbtn:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.hs-railbtn--solid { background: var(--hs-ink); color: var(--hs-on-ink); }
+.hs-railbtn--solid small { color: inherit; }
+@media (hover: hover) { .hs-railbtn--solid:hover { background: color-mix(in oklab, var(--hs-ink), var(--hs-on-ink) 14%); } }
+.hs-railbtn[aria-pressed='true'] { background: color-mix(in oklab, var(--hs-ink) 14%, var(--hs-sand)); }
+.hs-detail__facts { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; margin: 0; padding: 14px 16px; background: var(--hs-sand); font: 11px/1.35 var(--hs-font-mono); color: var(--hs-muted); }
+
+/* On a phone, or in a narrow card, the rail becomes a row under the panel. */
+@container detail (max-width: 600px) {
+  .hs-detail__body { grid-template-columns: minmax(0, 1fr); }
+  .hs-detail__main { padding: var(--hs-space-4); }
+  .hs-detail__rail { flex-direction: row; flex-wrap: wrap; padding: var(--hs-seam) 0 0; }
+  .hs-railbtn { flex: 1 1 0; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; padding: 12px 6px; font-size: 12.5px; text-align: center; }
+  .hs-railbtn small { display: none; }
+  .hs-detail__facts { flex: 1 0 100%; flex-flow: row wrap; justify-content: center; gap: 0 6px; padding: 9px 12px; }
+  .hs-detail__facts span + span::before { content: '· '; }
+}
+
+/* Why this score: one 0-100 bar, the source in ink, boosts in grey, and
+   penalties striped orange in a lane underneath -- the only orange here.
+   Each piece hangs its number and reason from a line (--x is where along
+   the bar, --row which line down; --drop is how far below the bar the
+   first line ends, clear of the penalty lane when there is one). */
+.hs-why { display: grid; }
+.hs-why__head { display: flex; align-items: center; gap: 10px; }
+.hs-why__score { font: 500 46px/1 var(--hs-font-headline); }
+.hs-why__score small { margin-left: 3px; font: var(--hs-text-meta)/1 var(--hs-font-mono); color: var(--hs-muted); }
+.hs-why__verdict { padding: 3px 7px; background: var(--hs-ink); color: var(--hs-on-ink); font: 500 11.5px/1.2 var(--hs-font-mono); }
+.hs-why__verdict--low { background: none; color: var(--hs-muted); box-shadow: inset 0 0 0 1px currentColor; }
+
+.hs-why__chart { --bar: 0.6; --drop: 22px; --row-h: 30px; margin-top: 26px; }
+.hs-why__chart:has(.hs-why__bar--penalties) { --drop: 34px; }
+.hs-why__track { width: calc(var(--bar) * 100%); }
+.hs-why__bar { position: relative; height: 22px; background: color-mix(in oklab, var(--hs-ink) 8%, transparent); }
+.hs-why__piece { position: absolute; top: 0; bottom: 0; transform-origin: left; }
+.hs-why__piece--source { background: var(--hs-ink); }
+.hs-why__piece--boost { background: color-mix(in oklab, var(--hs-ink) 45%, var(--hs-paper)); box-shadow: inset 2px 0 0 var(--hs-paper); }
+.hs-why__piece--penalty,
+.hs-why__item--penalty .hs-why__swatch {
+  background: repeating-linear-gradient(135deg, var(--hs-orange) 0 4px, color-mix(in oklab, var(--hs-orange) 45%, var(--hs-paper)) 4px 8px);
+}
+.hs-why__piece--penalty { top: calc(100% + 3px); bottom: auto; height: 9px; }
+.hs-why__at { position: absolute; top: -6px; bottom: -6px; border-left: 2px solid var(--hs-ink); }
+.hs-why__bar--penalties .hs-why__at { bottom: -16px; }
+.hs-why__line { position: absolute; top: -18px; bottom: -6px; border-left: 1.5px dashed var(--hs-blue-text); }
+.hs-why__line span { position: absolute; top: 0; right: 5px; font: 11px/12px var(--hs-font-mono); color: var(--hs-blue-text); white-space: nowrap; }
+
+.hs-why__hanging { position: relative; height: calc(var(--drop) + (var(--rows) - 1) * var(--row-h) + 10px); }
+.hs-why__hang {
+  position: absolute;
+  left: calc(var(--x) * var(--bar) * 1%);
+  top: calc(var(--drop) + var(--row) * var(--row-h) - 8px);
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  max-width: calc(100% - var(--x) * var(--bar) * 1%);
+  padding-left: 10px;
+  font: 13.5px/16px var(--hs-font-ui);
+  white-space: nowrap;
+}
+/* The line up to the piece, and the dot at its foot. */
+.hs-why__hang::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 8px;
+  height: calc(var(--drop) + var(--row) * var(--row-h));
+  border-left: 1.5px solid currentColor;
+}
+.hs-why__hang--penalty::before { height: calc(var(--drop) - 12px + var(--row) * var(--row-h)); border-color: var(--hs-orange-text); }
+.hs-why__hang::after { content: ''; position: absolute; left: -3px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.hs-why__hang--penalty::after { background: var(--hs-orange-text); }
+.hs-why__num { font: 600 13px/16px var(--hs-font-mono); }
+.hs-why__hang--penalty .hs-why__num,
+.hs-why__item--penalty .hs-why__num { color: var(--hs-orange-text); }
+.hs-why__what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hs-why__sub { color: var(--hs-muted); font-size: 12.5px; }
+.hs-why__ends { display: flex; justify-content: space-between; width: calc(var(--bar) * 100%); margin-top: 4px; font: 10.5px/1 var(--hs-font-mono); color: var(--hs-muted); }
+
+/* With no room beside the bar, the bar takes the width and the reasons
+   list under it, each led by its own colour. */
+.hs-why__legend { display: none; }
+.hs-why__group { margin: var(--hs-space-3) 0 6px; font: 11px/1 var(--hs-font-mono); color: var(--hs-muted); }
+.hs-why__list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.hs-why__item { display: grid; grid-template-columns: 12px 34px minmax(0, 1fr); gap: 8px; align-items: center; font: 13.5px/1.3 var(--hs-font-ui); }
+.hs-why__item .hs-why__num { text-align: right; }
+.hs-why__swatch { width: 12px; height: 12px; }
+.hs-why__item--source .hs-why__swatch { background: var(--hs-ink); }
+.hs-why__item--boost .hs-why__swatch { background: color-mix(in oklab, var(--hs-ink) 45%, var(--hs-paper)); }
+@container why (max-width: 540px) {
+  .hs-why__chart { --bar: 1; }
+  .hs-why__hanging { display: none; }
+  .hs-why__ends { margin-top: 18px; }
+  .hs-why__legend { display: block; }
+  .hs-why__what { overflow: visible; white-space: normal; }
+}
 
 /* == Topics ==============================================================
    replaces renderTopic(): an ink header carries the topic's picture; four
@@ -550,7 +739,7 @@ select.hs-input {
   background: var(--hs-sand);
   transition: background-color var(--hs-dur-fast) var(--hs-ease);
 }
-.hs-item--card:hover { background: color-mix(in oklab, var(--hs-ink) 5%, var(--hs-sand)); }
+@media (hover: hover) { .hs-item--card:hover { background: color-mix(in oklab, var(--hs-ink) 5%, var(--hs-sand)); } }
 .hs-item__tab {
   align-self: stretch;
   display: grid;
@@ -589,7 +778,7 @@ select.hs-input {
 .hs-catindex { display: grid; gap: var(--hs-space-3); font: 13.5px/1.2 var(--hs-font-ui); }
 .hs-catindex__all { color: var(--hs-ink); text-decoration: none; }
 .hs-catindex__all .hs-symbol { width: 12px; height: 12px; }
-.hs-catindex__all:hover span:not(.hs-seclabel__leader) { text-decoration: underline 1px; text-underline-offset: 3px; }
+@media (hover: hover) { .hs-catindex__all:hover span:not(.hs-seclabel__leader) { text-decoration: underline 1px; text-underline-offset: 3px; } }
 .hs-catindex__list { display: grid; gap: var(--hs-seam); }
 .hs-catindex__row {
   display: grid;
@@ -603,7 +792,7 @@ select.hs-input {
 .hs-catindex__mark { align-self: stretch; display: grid; place-items: center; background: var(--hs-fill); color: var(--hs-on-fill); }
 .hs-catindex__mark .hs-symbol { width: 16px; height: 16px; }
 .hs-catindex__row .hs-catindex__link { padding: 10px 0; color: inherit; text-decoration: none; }
-.hs-catindex__row:hover { background: color-mix(in oklab, var(--hs-ink) 5%, var(--hs-sand)); }
+@media (hover: hover) { .hs-catindex__row:hover { background: color-mix(in oklab, var(--hs-ink) 5%, var(--hs-sand)); } }
 /* The topic being read takes a wash of its own ink, like its card's body. */
 .hs-catindex__row:has([aria-current]) { background: color-mix(in oklab, var(--hs-fill) 22%, var(--hs-sand)); }
 .hs-catindex__row:has([aria-current]) .hs-catindex__link { font-weight: 600; }
@@ -612,7 +801,8 @@ select.hs-input {
    tack is drawn filled, in ink. */
 .hs-catindex .hs-pin { width: 28px; height: 28px; color: var(--hs-muted); opacity: 0; transition: opacity var(--hs-dur-fast) var(--hs-ease); }
 .hs-catindex .hs-pin .hs-symbol { width: 16px; height: 16px; }
-.hs-catindex__row:hover .hs-pin, .hs-catindex .hs-pin:focus-visible { opacity: 1; }
+.hs-catindex .hs-pin:focus-visible { opacity: 1; }
+@media (hover: hover) { .hs-catindex__row:hover .hs-pin { opacity: 1; } }
 .hs-catindex .hs-pin[aria-pressed='true'] { opacity: 1; background: none; color: var(--hs-ink); --hs-sym-fill: currentColor; }
 
 /* == Sources ==============================================================
@@ -643,7 +833,7 @@ select.hs-input {
 .hs-srow[data-state='disabled'] .hs-srow__state,
 .hs-srow[data-state='pending'] .hs-srow__state { color: var(--hs-muted); }
 .hs-srow__name { color: var(--hs-ink); font: 500 14px/1.3 var(--hs-font-ui); text-decoration: none; }
-.hs-srow__name:hover { text-decoration: underline 1px; text-underline-offset: 3px; }
+@media (hover: hover) { .hs-srow__name:hover { text-decoration: underline 1px; text-underline-offset: 3px; } }
 .hs-srow__meta { display: block; margin-top: 3px; font: var(--hs-text-meta)/1.45 var(--hs-font-mono); color: var(--hs-muted); }
 .hs-srow__selector { display: inline-block; margin-top: 6px; padding: 2px 6px; background: var(--hs-sand); font: 11px/1.4 var(--hs-font-mono); }
 .hs-srow__actions { display: flex; gap: 2px; }
@@ -674,13 +864,14 @@ select.hs-input {
   cursor: pointer;
 }
 .hs-menu__item .hs-symbol { width: 16px; height: 16px; color: var(--hs-muted); }
-.hs-menu__item:hover,
 .hs-menu__item:focus-visible { background: var(--hs-ink); color: var(--hs-on-ink); outline: none; }
-.hs-menu__item:hover .hs-symbol,
+@media (hover: hover) { .hs-menu__item:hover { background: var(--hs-ink); color: var(--hs-on-ink); outline: none; } }
 .hs-menu__item:focus-visible .hs-symbol { color: inherit; }
+@media (hover: hover) { .hs-menu__item:hover .hs-symbol { color: inherit; } }
 
 .hs-dialog {
   width: min(560px, calc(100vw - 32px));
+  overscroll-behavior: contain;
   padding: 0;
   background: var(--hs-paper);
   color: var(--hs-ink);
@@ -784,7 +975,6 @@ main.hs-page { padding-top: var(--hs-space-6); padding-bottom: var(--hs-space-8)
 .hs-hero + .hs-band .hs-bandhead { margin-top: var(--hs-space-7); }
 .hs-band-detail .hs-detail { margin-top: var(--hs-seam); }
 .hs-symbol--sm { width: 12px; height: 12px; }
-.hs-detail__heading h3 { margin: 0; font: inherit; }
 .hs-dialog__note--block { margin-top: var(--hs-space-4); }
 [data-item] mark { background: color-mix(in oklab, var(--hs-blue) 22%, transparent); color: inherit; padding: 0 1px; }
 .hs-inked[data-item] mark, .hs-inked [data-item] mark { background: var(--hs-on-fill); color: var(--hs-fill); }
@@ -850,7 +1040,6 @@ html[data-theme-switching]::view-transition-new(root) { animation: hs-theme-wipe
   .hs-reading__index { display: none; }
   .hs-jumpbar:not([hidden]) { display: block; }
   .hs-posters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hs-rest { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 720px) {
@@ -869,10 +1058,6 @@ html[data-theme-switching]::view-transition-new(root) { animation: hs-theme-wipe
   .hs-rest { grid-template-columns: 1fr; }
   .hs-poster { min-height: 0; }
   .hs-poster__title { margin-top: var(--hs-space-5); }
-  .hs-bd { grid-template-columns: minmax(0, 1fr); }
-  .hs-bd__row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px var(--hs-space-3); align-items: baseline; }
-  .hs-bd__track { grid-column: 1 / -1; grid-row: 2; }
-  .hs-bd__total .hs-bd__spacer { display: none; }
   .hs-topic__head { grid-template-columns: auto minmax(0, 1fr) auto auto; padding-block: var(--hs-space-3); }
   .hs-topic__art { display: none; }
   .hs-keys__row { grid-template-columns: 96px 1fr; }
