@@ -56,7 +56,8 @@ class LiveDesignTests(unittest.TestCase):
         styled = set(re.findall(r'\.(hs-[a-z0-9_-]+)', css))
         written = set(re.findall(r'\b(hs-[a-z0-9_-]+)', DASHBOARD + TEMPLATE))
         # Builders that add an ink by name, and hooks that are only selectors.
-        written -= {'hs-ink-', 'hs-toast--', 'hs-preview__score--', 'hs-band--'}
+        written -= {'hs-ink-', 'hs-toast--', 'hs-preview__score--', 'hs-band--',
+                    'hs-why__piece--', 'hs-why__item--'}
         hooks = {'hs-srow__main', 'hs-band--top', 'hs-band--worth', 'hs-band--rest',
                  'hs-band--day', 'hs-loading', 'hs-catindex__row--pinned', 'hs-sourcelist',
                  'hs-statuschip__text'}

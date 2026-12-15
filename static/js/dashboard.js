@@ -77,7 +77,7 @@
     { key: 'worth', label: 'Worth a look', from: 9,  to: 20 },
     { key: 'rest',  label: 'The rest',     from: 21, to: Infinity }
   ];
-  var REST_COLUMNS = 3;
+  var REST_COLUMNS = 2;
 
   // Publisher text that is a bot wall or newsletter boilerplate rather than a
   // summary of the story.
@@ -147,7 +147,7 @@
     'status', 'statusChip', 'statusChipText', 'statusPanel',
     'statusPanelList', 'statusPanelAction', 'helpBtn',
     'progress', 'progressBar', 'progressLabel',
-    'filters', 'newPill', 'moreBtn',
+    'filters', 'topicBar', 'newPill', 'moreBtn',
     'moreMenu', 'markReadBtn', 'sourcesDialog', 'helpDialog', 'sourceList',
     'sourcesSummary', 'addSource', 'addSourceForm', 'discoverSourceBtn',
     'testSourceBtn', 'testPreview', 'sourceDiscovery', 'sourceType',
@@ -514,17 +514,24 @@
   // The query matches the source name as well as the title, so typing
   // "techmeme" narrows the page to one source without leaving the view.
   // state.articles is kept in signal order; Latest re-sorts its own copy.
+  //
+  // `anyTopic` leaves the topic filter out, for the topic bar: its counts say
+  // what each topic would show, not what the current one already does.
+  function passesFilters(article, query, anyTopic) {
+    if (isHidden(article.id)) return false;
+    if (scoreOf(article) < state.minScore) return false;
+    if (state.source && article.source !== state.source) return false;
+    if (!anyTopic && state.category && categoryOf(article) !== state.category) return false;
+    if (!query) return true;
+    return String(article.title || '').toLowerCase().indexOf(query) !== -1 ||
+           String(article.source || '').toLowerCase().indexOf(query) !== -1;
+  }
+
   function visibleArticles() {
     var query = state.query.trim().toLowerCase();
 
     var articles = corpus().filter(function (article) {
-      if (isHidden(article.id)) return false;
-      if (scoreOf(article) < state.minScore) return false;
-      if (state.source && article.source !== state.source) return false;
-      if (state.category && categoryOf(article) !== state.category) return false;
-      if (!query) return true;
-      return String(article.title || '').toLowerCase().indexOf(query) !== -1 ||
-             String(article.source || '').toLowerCase().indexOf(query) !== -1;
+      return passesFilters(article, query, false);
     });
     if (state.view === 'today') return todayWindow(articles, query);
     return state.view === 'latest' ? sortedDashboardArticles(articles, 'recent') : articles;
@@ -673,8 +680,11 @@
   // signal floor is switched on in plain sight beside the tabs, and the search
   // box shows its own query, so a pill for either is the same state said
   // twice.
+  //
+  // The same goes for the topic on Latest, where the topic bar shows it.
   function pillFilters() {
     return activeFilters().filter(function (pill) {
+      if (pill.kind === 'category' && state.view === 'latest') return false;
       return pill.kind !== 'score' && pill.kind !== 'query';
     });
   }
@@ -755,79 +765,173 @@
   // hundred rows, five tab stops each would put the app's own controls hundreds
   // of presses away; the keyboard reaches these through j/k plus x, m and
   // Space instead, and the search box filters by source name as well.
-  function iconButton(action, iconId, label) {
+  //
+  // Each names itself and its key in a tip of its own (data-tip, drawn by
+  // the CSS) rather than a title: the browser's tooltip waits a second and
+  // often never comes, and an icon alone does not say what it does.
+  function iconButton(action, iconId, label, key, extra) {
     return '<button type="button" tabindex="-1" class="hs-rowbtn" data-act="' + action + '"' +
-      ' title="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '">' +
+      ' aria-label="' + escapeHtml(label) + '"' +
+      ' data-tip="' + escapeHtml(label + (key ? ' · ' + key : '')) + '"' + (extra || '') + '>' +
       icon(iconId) + '</button>';
   }
 
-  function renderScoreBreakdown(article) {
+  /* -- Why this score ----------------------------------------------------
+     A score is built one way: the source sets where it starts (its tier),
+     then the headline adds and takes away (scraper.py score_headline). So it
+     is drawn as one 0-100 bar: the source in ink, each boost after it in
+     grey, and penalties in a striped lane underneath, eating back from the
+     top. Every piece drops a line to its own number and reason. The piece
+     furthest right takes the top row, so a label only ever runs under lines
+     that have already stopped. Where there is no room beside the bar (a
+     phone, a narrow card), the same pieces are a list under it instead. */
+
+  // The source first, then each boost from where the last one ended, then
+  // each penalty eating back from the top. Deltas always sum to the score.
+  function scorePieces(article) {
     var reasons = article.score_reasons || [];
-    if (!reasons.length) {
+    var pieces = [];
+    var at = 0;
+    reasons.forEach(function (reason) {
+      if (reason.kind !== 'source') return;
+      var parts = String(reason.label).split(' -- ');
+      pieces.push({ kind: 'source', from: 0, to: reason.delta, delta: reason.delta,
+                    label: parts[0], sub: parts[1] || '' });
+      at = reason.delta;
+    });
+    reasons.forEach(function (reason) {
+      if (reason.kind === 'source' || !(reason.delta > 0)) return;
+      pieces.push({ kind: 'boost', from: at, to: at + reason.delta, delta: reason.delta, label: reason.label });
+      at += reason.delta;
+    });
+    reasons.forEach(function (reason) {
+      if (reason.kind === 'source' || !(reason.delta < 0)) return;
+      pieces.push({ kind: 'penalty', from: at + reason.delta, to: at, delta: reason.delta, label: reason.label });
+      at += reason.delta;
+    });
+    return pieces;
+  }
+
+  function signed(piece) {
+    if (piece.kind === 'source') return String(piece.delta);
+    return (piece.delta > 0 ? '+' : '−') + Math.abs(piece.delta);
+  }
+
+  function pieceLabel(piece) {
+    return '<span class="hs-why__what">' + escapeHtml(piece.label) +
+      (piece.sub ? ' <span class="hs-why__sub">· ' + escapeHtml(shortTier(piece.sub)) + '</span>' : '') +
+      '</span>';
+  }
+
+  // "first-party, high-signal source" says the same as "first-party" here.
+  function shortTier(tier) {
+    return String(tier).split(',')[0].replace(/ or aggregator$/, '').replace(/^general tech press$/, 'general press');
+  }
+
+  function clampPct(value) {
+    return Math.max(0, Math.min(100, value));
+  }
+
+  function renderScoreBreakdown(article) {
+    var pieces = scorePieces(article);
+    if (!pieces.length) {
       return '<p class="hs-detail__empty">This headline was cached before scores '
            + 'became itemised. It will pick up a breakdown on the next scrape.</p>';
     }
+    var score = scoreOf(article);
+    var high = score >= HIGH_SIGNAL;
+    var penalties = pieces.some(function (piece) { return piece.kind === 'penalty'; });
 
-    // Penalties are the only orange in the chart.
-    var rows = reasons.map(function (reason) {
-      var delta = reason.delta || 0;
-      var sign = delta > 0 ? '+' : '';
-      var width = Math.min(100, Math.abs(delta) * 1.4);
-      var penalty = delta < 0;
-      return '<div class="hs-bd__row" data-kind="' + escapeHtml(reason.kind || 'bonus') + '">' +
-        '<span class="hs-bd__label">' + escapeHtml(reason.label) + '</span>' +
-        '<span class="hs-bd__track"><span class="hs-bd__bar' +
-          (penalty ? ' hs-bd__bar--penalty' : '') + '" style="width:' + width + '%"></span></span>' +
-        '<span class="hs-bd__delta' + (penalty ? ' hs-bd__delta--penalty' : '') + '">' +
-          sign + delta + '</span>' +
-      '</div>';
+    var bar = '<div class="hs-why__bar' + (penalties ? ' hs-why__bar--penalties' : '') + '" aria-hidden="true">' +
+      pieces.map(function (piece) {
+        return '<i class="hs-why__piece hs-why__piece--' + piece.kind + '"' +
+          ' style="left:' + clampPct(piece.from) + '%;width:' + (clampPct(piece.to) - clampPct(piece.from)) + '%"></i>';
+      }).join('') +
+      '<i class="hs-why__at" style="left:' + clampPct(score) + '%"></i>' +
+      '<i class="hs-why__line" style="left:' + HIGH_SIGNAL + '%"><span>high signal · ' + HIGH_SIGNAL + '</span></i>' +
+    '</div>';
+
+    var order = pieces.slice().sort(function (a, b) {
+      return (b.from + b.to) - (a.from + a.to);
+    });
+    var hanging = order.map(function (piece, row) {
+      var x = clampPct((piece.from + piece.to) / 2);
+      var style = ' style="--x:' + x.toFixed(2) + ';--row:' + row + '"';
+      var kind = piece.kind === 'penalty' ? ' hs-why__hang--penalty' : '';
+      return '<span class="hs-why__hang' + kind + '"' + style + '>' +
+        '<b class="hs-why__num">' + signed(piece) + '</b>' + pieceLabel(piece) + '</span>';
     }).join('');
 
-    return '<div class="hs-bd">' + rows +
-      '<div class="hs-bd__row hs-bd__total"><span class="hs-bd__label">Signal score</span>' +
-      '<span class="hs-bd__spacer"></span><span class="hs-bd__delta">' +
-      scoreOf(article) + '</span></div></div>';
+    var listRow = function (piece) {
+      return '<li class="hs-why__item hs-why__item--' + piece.kind + '">' +
+        '<span class="hs-why__swatch" aria-hidden="true"></span>' +
+        '<b class="hs-why__num">' + signed(piece) + '</b>' + pieceLabel(piece) + '</li>';
+    };
+    var list =
+      '<p class="hs-why__group">Starts from the source</p>' +
+      '<ul class="hs-why__list">' + pieces.filter(function (p) { return p.kind === 'source'; }).map(listRow).join('') + '</ul>' +
+      (pieces.length > 1
+        ? '<p class="hs-why__group">The headline</p>' +
+          '<ul class="hs-why__list">' + pieces.filter(function (p) { return p.kind !== 'source'; }).map(listRow).join('') + '</ul>'
+        : '');
+
+    return '<section class="hs-why" aria-label="Why this score">' +
+      '<div class="hs-why__head">' +
+        '<span class="hs-why__score">' + score + '<small>/100</small></span>' +
+        '<span class="hs-why__verdict' + (high ? '' : ' hs-why__verdict--low') + '">' +
+          (high ? 'HIGH SIGNAL' : 'below high signal') + '</span>' +
+      '</div>' +
+      '<div class="hs-why__chart" style="--rows:' + order.length + '">' +
+        '<div class="hs-why__track">' + bar + '</div>' +
+        '<div class="hs-why__hanging" aria-hidden="true">' + hanging + '</div>' +
+        '<div class="hs-why__ends" aria-hidden="true"><span>0</span><span>100</span></div>' +
+      '</div>' +
+      '<div class="hs-why__legend">' + list + '</div>' +
+    '</section>';
   }
 
+  function shortDate(date) {
+    return date.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+
+  // The panel under an opened story: what it says and why it scored that in
+  // the main column; what you can do with it in a rail beside them, with the
+  // few facts that are left at the rail's foot.
   function renderDetail(article) {
     var age = ageOf(article);
     var also = (article.also_in || []);
+    var read = isRead(article.id);
     var summary = article.summary || (
       article.summary_error
         ? 'Summary unavailable. Open the original for the full story.'
         : 'Fetching publisher summary...'
     );
+    var fetched = parseDate(article.last_fetched_at);
     var facts = [
-      age.text ? (age.estimated ? 'First seen ' : 'Published ') +
-                 (age.date ? age.date.toLocaleString() : '—') : null,
-      'Source: ' + article.source,
-      'Category: ' + categoryOf(article),
-      article.summary_source ? 'Summary: ' + article.summary_source : null,
-      article.is_stale ? 'Source fetch failed; showing the last successful copy from ' +
-        (parseDate(article.last_fetched_at)
-          ? parseDate(article.last_fetched_at).toLocaleString() : 'an earlier run') : null,
-      also.length ? 'Also carried by ' + also.join(', ') : null
+      age.date ? (age.estimated ? 'First seen ' : 'Published ') + shortDate(age.date) : null,
+      also.length ? 'Also in ' + also.join(', ') : 'No other sources yet',
+      article.is_stale ? 'Source fetch failed; this copy is from ' +
+        (fetched ? shortDate(fetched) : 'an earlier run') : null
     ].filter(Boolean);
 
-    return '<div class="hs-detail">' +
-      '<p class="hs-detail__summary">' + escapeHtml(summary) + '</p>' +
-      '<ul class="hs-detail__facts">' + facts.map(function (fact) {
-        return '<li>' + escapeHtml(fact) + '</li>';
-      }).join('') + '</ul>' +
-      '<div class="hs-seclabel hs-detail__heading">' + icon('ui-marker', 'hs-symbol--sm') +
-        '<h3>Why this score</h3><span class="hs-seclabel__leader"></span></div>' +
-      renderScoreBreakdown(article) +
-      '<div class="hs-detail__actions">' +
-        '<a class="hs-btn hs-btn--solid hs-btn--sm hs-cut-sm" href="' +
-        escapeHtml(safeUrl(article.link)) +
-        '" target="_blank" rel="noopener noreferrer" data-act="open">' +
-        icon('ui-arrow-out') + 'Open original</a>' +
-        '<button type="button" class="hs-btn hs-btn--sm hs-cut-sm" data-act="toggle-read">' +
-        (isRead(article.id) ? 'Mark unread' : 'Mark read') + '</button>' +
-        '<button type="button" class="hs-btn hs-btn--ghost hs-btn--sm hs-cut-sm" data-act="filter-source"' +
-        ' data-value="' + escapeHtml(article.source) + '">Only this source</button>' +
+    return '<div class="hs-detail"><div class="hs-detail__body">' +
+      '<div class="hs-detail__main">' +
+        '<p class="hs-detail__summary">' + escapeHtml(decodeEntities(summary)) + '</p>' +
+        renderScoreBreakdown(article) +
       '</div>' +
-    '</div>';
+      '<div class="hs-detail__rail">' +
+        '<a class="hs-railbtn hs-railbtn--solid" href="' + escapeHtml(safeUrl(article.link)) + '"' +
+        ' target="_blank" rel="noopener noreferrer" data-act="open">' + icon('ui-arrow-out') +
+          '<span>Open original<small>' + escapeHtml(article.source) + '</small></span></a>' +
+        '<button type="button" class="hs-railbtn" data-act="toggle-read" aria-pressed="' + (read ? 'true' : 'false') + '">' +
+          icon('ui-read') + '<span>' + (read ? 'Mark unread' : 'Mark read') + '<small>or press m</small></span></button>' +
+        '<button type="button" class="hs-railbtn" data-act="filter-source" data-value="' + escapeHtml(article.source) + '">' +
+          icon('ui-chevrons') + '<span>More from ' + escapeHtml(article.source) + '<small>only this source</small></span></button>' +
+        '<p class="hs-detail__facts">' + facts.map(function (fact) {
+          return '<span>' + escapeHtml(fact) + '</span>';
+        }).join('') + '</p>' +
+      '</div>' +
+    '</div></div>';
   }
 
   // A row carries whatever context its surroundings do not, and never more than
@@ -841,6 +945,7 @@
   function renderRow(article, query, options) {
     var opts = options || {};
     var read = isRead(article.id);
+    var open = state.expandedId === article.id;
     var category = categoryOf(article);
     var variant = opts.card ? ' hs-item--card hs-cut-sm' : (opts.plain ? ' hs-item--plain' : '');
     return '<li' + storyAttrs(article, 'hs-item' + variant + ' ' + inkClass(category)) + '>' +
@@ -851,13 +956,14 @@
       '<div>' +
         '<h3 class="hs-item__title">' + storyLink(article, query) + '</h3>' +
         '<p class="hs-meta">' + metaLine([opts.meta || '', staleNote(article)]) +
-          (opts.withNew ? newTag(article) : '') + '</p>' +
+          (opts.withNew ? newTag(article) : '') + readMark() + '</p>' +
       '</div>' +
       '<div class="hs-item__end">' +
         '<div class="hs-item__tools">' +
-          iconButton('expand', 'ui-marker', 'Why this score') +
-          iconButton('toggle-read', 'ui-read', read ? 'Mark unread' : 'Mark read') +
-          iconButton('hide', 'ui-hide', 'Hide this headline') +
+          iconButton('expand', 'ui-chevron', open ? 'Close details' : 'Details and score', 'Space',
+                     ' aria-expanded="' + (open ? 'true' : 'false') + '"') +
+          iconButton('toggle-read', 'ui-read', read ? 'Mark unread' : 'Mark read', 'm') +
+          iconButton('hide', 'ui-hide', 'Hide this headline', 'x') +
         '</div>' +
         (opts.flag ? signalFlag(article) : '') +
       '</div>' +
@@ -893,6 +999,12 @@
     var text = decodeEntities(raw).replace(/\s+/g, ' ').trim();
     if (!text || JUNK_SUMMARY.test(text)) return '';
     return text;
+  }
+
+  // Always in the markup and shown by [data-read='true'], so reading a story
+  // marks it at once, without waiting for the next render.
+  function readMark() {
+    return '<span class="hs-readmark">✓ Read</span>';
   }
 
   function newTag(article) {
@@ -962,7 +1074,7 @@
         '<h3 class="hs-lead__title">' + storyLink(article, query) + '</h3>' +
         '<p class="hs-meta">' +
           metaLine([metaSource(article), metaAge(article, true), metaAlso(article),
-                    staleNote(article)]) +
+                    staleNote(article)]) + readMark() +
         '</p>' +
         '<div class="hs-lead__actions">' +
           '<a class="hs-btn hs-btn--solid hs-cut-sm" href="' + escapeHtml(safeUrl(article.link)) + '"' +
@@ -984,7 +1096,7 @@
           metaFilter('category', category, '') +
         '</div>' +
         '<h3 class="hs-side__title">' + storyLink(article, query) + '</h3>' +
-        '<p class="hs-meta">' + metaLine([metaSource(article), metaAge(article)]) + '</p>' +
+        '<p class="hs-meta">' + metaLine([metaSource(article), metaAge(article)]) + readMark() + '</p>' +
       '</div>' +
       '<div class="hs-frame hs-side__plate"><span class="hs-frame__ticks"></span>' +
         '<div class="hs-side__art"' + pictureAttrs(category, article.id) + '></div></div>' +
@@ -1003,7 +1115,7 @@
       '<div class="hs-poster__foot">' +
         '<p class="hs-meta">' +
           metaLine([metaSource(article), metaAge(article), metaAlso(article), staleNote(article)]) +
-          newTag(article) + '</p>' +
+          newTag(article) + readMark() + '</p>' +
         scoreButton(article, 'hs-poster__score') +
       '</div>' +
     '</li>';
@@ -1037,12 +1149,12 @@
     return '<li' + storyAttrs(article, 'hs-restitem ' + inkClass(categoryOf(article))) + '>' +
       scoreButton(article, 'hs-restitem__score') +
       '<span class="hs-swatch" aria-hidden="true"></span>' +
-      '<h3 class="hs-restitem__title">' + storyLink(article, query) + newTag(article) + '</h3>' +
+      '<h3 class="hs-restitem__title">' + storyLink(article, query) + newTag(article) + readMark() + '</h3>' +
     '</li>';
   }
 
   // Column-down reading order, split as evenly as the count allows: the
-  // first n % 3 columns take one extra, so ten stories land 4 / 3 / 3.
+  // first column takes the odd one, so eleven stories land 6 / 5.
   function renderRest(items, query) {
     var base = Math.floor(items.length / REST_COLUMNS);
     var extra = items.length % REST_COLUMNS;
@@ -1455,6 +1567,136 @@
       : '');
   }
 
+  /* -- Latest's topic bar ------------------------------------------------- */
+
+  // Every topic in the feed as one row of equal buttons, busiest first, each
+  // wearing its ink and mark. It never takes more than two lines: when the
+  // buttons do not fit, the last slot becomes "+N" and the rest wait in its
+  // menu. Counts ignore the topic filter itself (they say what each button
+  // would show) but follow every other filter, search included.
+  function topicCounts() {
+    var query = state.query.trim().toLowerCase();
+    var order = window.HSDesign ? window.HSDesign.categories.map(function (c) { return c.name; }) : [];
+    var counts = {};
+    corpus().forEach(function (article) {
+      if (!passesFilters(article, query, true)) return;
+      var name = categoryOf(article);
+      counts[name] = (counts[name] || 0) + 1;
+    });
+    // The topic being read stays in the bar even when nothing matches it,
+    // so it can still be switched off from where it was switched on.
+    if (state.category && !counts[state.category]) counts[state.category] = 0;
+    var rank = function (name) {
+      var i = order.indexOf(name);
+      return i === -1 ? order.length : i;
+    };
+    return Object.keys(counts).map(function (name) {
+      return { name: name, count: counts[name] };
+    }).sort(function (a, b) {
+      return b.count - a.count || rank(a.name) - rank(b.name) || a.name.localeCompare(b.name);
+    });
+  }
+
+  function topicMark(name) {
+    return '<span class="hs-topicbar__mark" aria-hidden="true">' +
+      icon(categoryStyle(name).symbol) + '</span>';
+  }
+
+  function topicButton(topic) {
+    var all = topic.name === '';
+    var pressed = all ? !state.category : state.category === topic.name;
+    var full = all ? 'All topics' : topic.name;
+    return '<button type="button" class="hs-topicbar__cell hs-cut-sm' +
+      (all ? '' : ' ' + inkClass(topic.name)) + '" data-act="topic"' +
+      ' data-value="' + escapeHtml(topic.name) + '"' +
+      ' aria-pressed="' + (pressed ? 'true' : 'false') + '"' +
+      ' title="' + escapeHtml(full) + ' · ' + plural(topic.count, 'story', 'stories') + '">' +
+      (all ? '' : topicMark(topic.name)) +
+      '<span class="hs-topicbar__label">' +
+        '<span>' + escapeHtml(all ? 'All' : categoryStyle(topic.name).short || topic.name) + '</span>' +
+        '<span class="hs-topicbar__count">' + topic.count + '</span>' +
+      '</span></button>';
+  }
+
+  function topicMenuItem(topic) {
+    return '<button type="button" class="hs-menu__item hs-topicbar__item ' + inkClass(topic.name) + '"' +
+      ' data-act="topic" data-value="' + escapeHtml(topic.name) + '">' +
+      topicMark(topic.name) +
+      '<span class="hs-topicbar__itemname">' + escapeHtml(topic.name) + '</span>' +
+      '<span class="hs-topicbar__count">' + topic.count + '</span></button>';
+  }
+
+  // The first `shown` buttons, and "+N" for the rest. A topic being read that
+  // would fall behind "+N" takes the last visible slot instead, so the bar
+  // always shows what it is filtering by.
+  function paintTopicBar(items, shown) {
+    var visible = items.slice(0, shown);
+    var hidden = items.slice(shown);
+    var picked = -1;
+    hidden.forEach(function (topic, i) { if (topic.name === state.category) picked = i; });
+    if (state.category && picked !== -1 && visible.length > 1) {
+      hidden.unshift(visible.pop());
+      visible.push(hidden.splice(picked + 1, 1)[0]);
+    }
+    el.topicBar.innerHTML = visible.map(topicButton).join('') + (hidden.length
+      ? '<div class="hs-topicbar__more">' +
+          '<button type="button" class="hs-topicbar__cell hs-topicbar__cell--more hs-cut-sm"' +
+          ' data-act="topic-more" aria-haspopup="true" aria-expanded="false"' +
+          ' title="' + plural(hidden.length, 'more topic') + '">' +
+            '<span class="hs-topicbar__label">+' + hidden.length + icon('ui-chevron') + '</span>' +
+          '</button>' +
+          '<div class="hs-menu" hidden>' + hidden.map(topicMenuItem).join('') + '</div>' +
+        '</div>'
+      : '');
+  }
+
+  function topicBarLines() {
+    var tops = [];
+    Array.prototype.forEach.call(el.topicBar.children, function (node) {
+      if (tops.indexOf(node.offsetTop) === -1) tops.push(node.offsetTop);
+    });
+    return tops.length;
+  }
+
+  function renderTopicBar() {
+    var show = state.view === 'latest' && state.status === 'ready';
+    el.topicBar.hidden = !show;
+    if (!show) {
+      el.topicBar.innerHTML = '';
+      return;
+    }
+    var topics = topicCounts();
+    var total = topics.reduce(function (sum, topic) { return sum + topic.count; }, 0);
+    var items = [{ name: '', count: total }].concat(topics);
+    var shown = items.length;
+    el.topicBar.classList.remove('hs-topicbar--even');
+    paintTopicBar(items, shown);
+    while (topicBarLines() > 2 && shown > 2) {
+      shown -= 1;
+      paintTopicBar(items, shown);
+    }
+    balanceTopicBar();
+  }
+
+  // Left to wrap on its own, a second line of three buttons stretches each
+  // to a third of the page. Asking every button for an even share of the
+  // line splits the two lines evenly instead; a long name still takes the
+  // room it needs, and if that pushes the bar to a third line it goes back.
+  function balanceTopicBar() {
+    if (topicBarLines() !== 2) return;
+    el.topicBar.style.setProperty('--topic-cols', Math.ceil(el.topicBar.children.length / 2));
+    el.topicBar.classList.add('hs-topicbar--even');
+    if (topicBarLines() > 2) el.topicBar.classList.remove('hs-topicbar--even');
+  }
+
+  function closeTopicMenu() {
+    var menu = el.topicBar.querySelector('.hs-topicbar__more .hs-menu');
+    if (!menu || menu.hidden) return false;
+    menu.hidden = true;
+    el.topicBar.querySelector('[data-act="topic-more"]').setAttribute('aria-expanded', 'false');
+    return true;
+  }
+
   // The view's title is the hidden h1 and the document title: the tabs have
   // already said which view this is. The visible part is the dateline.
   function renderHead(articles, total) {
@@ -1509,6 +1751,7 @@
     el.grid.dataset.view = state.view;
 
     renderFilters();
+    renderTopicBar();
     renderStatus();
 
     if (state.status === 'loading') {
@@ -2815,6 +3058,27 @@
     if (trigger) dropFilter(trigger.dataset.value);
   });
 
+  el.topicBar.addEventListener('click', function (event) {
+    var trigger = event.target.closest('[data-act]');
+    if (!trigger) return;
+    if (trigger.dataset.act === 'topic-more') {
+      event.stopPropagation();
+      var menu = trigger.nextElementSibling;
+      menu.hidden = !menu.hidden;
+      trigger.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+      return;
+    }
+    if (trigger.dataset.act === 'topic') {
+      // "All" clears; the topic being read clears; anything else picks.
+      setFilter('category', trigger.dataset.value || state.category);
+    }
+  });
+
+  // How many buttons fit depends on the width, so a resize refits the bar.
+  window.addEventListener('resize', debounce(function () {
+    if (state.view === 'latest') renderTopicBar();
+  }, 100));
+
   // Anchors in the category index scroll rather than jump, so the reader keeps
   // their place in the page instead of being teleported into it.
   el.catIndexNav.addEventListener('click', function (event) {
@@ -2933,6 +3197,7 @@
 
   document.addEventListener('click', function (event) {
     if (!el.moreMenu.hidden && !event.target.closest('.hs-menuwrap')) closeMoreMenu();
+    if (!event.target.closest('.hs-topicbar__more')) closeTopicMenu();
     if (!el.statusPanel.hidden && !event.target.closest('.hs-status')) closeStatusPanel();
   });
 
@@ -3123,6 +3388,7 @@
 
     if (event.key === 'Escape') {
       if (!el.moreMenu.hidden) { closeMoreMenu(); return; }
+      if (closeTopicMenu()) { el.topicBar.querySelector('[data-act="topic-more"]').focus(); return; }
       if (!el.statusPanel.hidden) { closeStatusPanel(); el.statusChip.focus(); return; }
       if (document.activeElement === el.search) {
         el.search.value = '';

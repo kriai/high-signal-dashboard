@@ -106,7 +106,7 @@ function mountStories() {
   const detail = grid.querySelector('.hs-detail');
   const owner = detail && (detail.closest('[data-item]') || detail.closest('[data-for]'));
   const id = owner ? owner.dataset.id || owner.dataset.for : null;
-  if (id && id !== openDetail) growBars([...detail.querySelectorAll('.hs-bd__bar')]);
+  if (id && id !== openDetail) growBars([...detail.querySelectorAll('.hs-why__piece')]);
   openDetail = id;
 }
 

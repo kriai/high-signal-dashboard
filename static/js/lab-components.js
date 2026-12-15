@@ -234,7 +234,7 @@ function wire(scope, articles) {
       $$('.hs-detail', scope).forEach((d) => d.closest('#spec-detail') || d.remove());
       story.insertAdjacentHTML('beforeend', detail(byId.get(story.dataset.id)));
       target.setAttribute('aria-expanded', 'true');
-      growBars($$('.hs-bd__bar', story));
+      growBars($$('.hs-why__piece', story));
     } else if (act === 'hide' && story) {
       story.hidden = true;
       $('#compToasts').insertAdjacentHTML('afterbegin', toast('success', 'Hidden — undo from the toast', true));
@@ -288,7 +288,7 @@ function build(payload) {
   band = mountBand($('#compBand'));
   arts = mountPictures(host);
   $$('[data-lab-theme]', host).forEach((b) => b.addEventListener('click', () => $('#themeBtn').click()));
-  onFirstView($('#spec-detail') || host, () => growBars($$('#spec-detail .hs-bd__bar')));
+  onFirstView($('#spec-detail') || host, () => growBars($$('#spec-detail .hs-why__piece')));
   const posters = $$('.hs-poster', host);
   if (posters.length) onFirstView(posters[0].parentElement, () => revealInOrder(posters));
 }
