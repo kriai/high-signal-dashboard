@@ -1,8 +1,8 @@
 # Vendored libraries
 
-Copied in as files so the Flask app and the Worker serve them with no build
-step. Update by replacing the files from the named npm release; do not edit
-them in place.
+Copied in as files, which the graphics modules in `static/js/gfx` import and
+Vite bundles into the pages. Update by replacing the files from the named npm
+release; do not edit them in place.
 
 | Directory | Package | Version | Files | License |
 |---|---|---|---|---|

@@ -9,8 +9,7 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 
 @import './tokens.css';
-/* Shared with /lab until it is ported; one file, so the two cannot drift. */
-@import '../../../static/css/components.css' layer(components);
+@import './components.css' layer(components);
 @import './overlays.css' layer(components);
 
 @source '../';

@@ -86,7 +86,7 @@ function Result({ result, target }: { result: ToolResult | undefined; target: st
   );
 }
 
-function SourceListRow({ row, canManage, focused }: { row: SourceRow; canManage: boolean; focused: boolean }) {
+export function SourceListRow({ row, canManage, focused }: { row: SourceRow; canManage: boolean; focused: boolean }) {
   const key = rowKey(row.name);
   const result = useApp((s) => s.sources.results[key]);
   const busy = useApp((s) => Boolean(s.sources.busy[key]));

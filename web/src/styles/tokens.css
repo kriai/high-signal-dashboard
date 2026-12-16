@@ -2,9 +2,8 @@
    High Signal design tokens: the "Ink Plate x Field Manual" direction, as
    Tailwind v4 theme variables.
 
-   Ported from static/css/tokens.css (which /lab still loads until it is
-   ported too; keep the two in step). Every value is unchanged. The component
-   sheet (static/css/components.css) and the graphics read the --hs-* names,
+   Ported from the old static/css/tokens.css with every value unchanged. The
+   component sheet (components.css) and the graphics read the --hs-* names,
    so those stay the source of truth; the Tailwind names below point at them,
    which is what makes `bg-paper`, `text-muted`, `font-display`, `ease-hs` and
    friends follow the theme switch.

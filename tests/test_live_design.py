@@ -48,8 +48,7 @@ class LiveDesignTests(unittest.TestCase):
         self.assertEqual(used - ids, set())
 
     def test_reader_writes_only_classes_the_design_styles(self):
-        css = (ROOT / 'static' / 'css' / 'components.css').read_text()
-        css += ''.join(path.read_text() for path in (WEB / 'src' / 'styles').glob('*.css'))
+        css = ''.join(path.read_text() for path in (WEB / 'src' / 'styles').glob('*.css'))
         styled = set(re.findall(r'\.(hs-[a-z0-9_-]+)', css))
         written = set(re.findall(r'(?<![\w-])(hs-[a-z0-9_-]+)', source('**/*.tsx')))
         # Builders that add an ink or a kind by name, and hooks that are only
@@ -58,7 +57,7 @@ class LiveDesignTests(unittest.TestCase):
                     'hs-why__piece--', 'hs-why__item--', 'hs-srccard--'}
         hooks = {'hs-srow__main', 'hs-band--top', 'hs-band--worth', 'hs-band--rest',
                  'hs-band--day', 'hs-loading', 'hs-catindex__row--pinned', 'hs-sourcelist',
-                 'hs-statuschip__text', 'hs-app'}
+                 'hs-statuschip__text', 'hs-app', 'hs-mast'}
         self.assertEqual(written - styled - hooks, set())
 
     def test_tokens_keep_both_themes(self):
@@ -66,10 +65,10 @@ class LiveDesignTests(unittest.TestCase):
         self.assertIn("[data-theme='light']", tokens)
         self.assertIn("[data-theme='dark']", tokens)
         self.assertIn('@theme', tokens)
-        # Every value the lab's copy defines, the reader's copy defines alike.
-        lab = (ROOT / 'static' / 'css' / 'tokens.css').read_text()
-        for name, value in re.findall(r'(--hs-(?:paper|sand|ink|muted|blue|orange|olive|char)[a-z-]*):\s*([^;]+);', lab):
-            self.assertIn(f'{name}: {value};', tokens, name)
+        # The values the redesign chose (Dec 2026), unchanged by the port.
+        for pair in ('--hs-paper: #F0EADC;', '--hs-ink: #222222;', '--hs-blue: #0759C8;',
+                     '--hs-orange: #FF7138;', '--hs-paper: #181817;', '--hs-anno: #6FA6FF;'):
+            self.assertIn(pair, tokens)
 
     def test_pictures_wrap_the_shared_graphics_and_never_touch_storage(self):
         pictures = (WEB / 'src' / 'gfx' / 'pictures.tsx').read_text()
@@ -81,7 +80,7 @@ class LiveDesignTests(unittest.TestCase):
         self.assertIn("import('@static/js/gfx/orb.js')", pictures)
 
     def test_the_old_reader_is_gone(self):
-        for old in ('templates/index.html', 'static/js/dashboard.js', 'static/js/app-pictures.js'):
+        for old in ('templates/index.html', 'static/js/dashboard.js', 'static/js/app-pictures.js', 'static/css'):
             self.assertFalse((ROOT / old).exists(), old)
 
     def test_flask_serves_the_built_reader(self):
@@ -90,6 +89,7 @@ class LiveDesignTests(unittest.TestCase):
                 result = app.app.test_client().get('/')
                 self.assertEqual(result.status_code, 503)
                 self.assertIn('npm run build', result.get_data(as_text=True))
+                result.close()
                 Path(directory, 'index.html').write_text('<div id="root"></div>')
                 Path(directory, 'assets').mkdir()
                 Path(directory, 'assets', 'index.js').write_text('1')

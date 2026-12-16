@@ -1,4 +1,5 @@
-/* /lab only: the specimen page's own layout. The design lives in tokens.css. */
+/* /lab only: the specimen page's own layout. The design lives in tokens.css
+   and components.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
 

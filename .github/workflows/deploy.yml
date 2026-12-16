@@ -9,9 +9,7 @@ on:
     paths:
       - 'worker/**'
       - 'web/**'
-      - 'templates/**'
       - 'static/**'
-      - 'scripts/build_static.py'
       - 'scripts/dev.mjs'
       - 'vite.config.ts'
       - 'tsconfig*.json'
@@ -26,7 +24,6 @@ on:
     paths:
       - 'worker/**'
       - 'web/**'
-      - 'templates/**'
       - 'static/**'
       - 'scripts/**'
       - 'vite.config.ts'
@@ -66,7 +63,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: TypeScript (Worker and reader) and Worker contracts
         run: npm run check && npm test
-      - name: Reader and lab build
+      - name: Build
         run: npm run build
       - name: Deployment dry run
         run: npx wrangler deploy --dry-run

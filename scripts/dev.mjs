@@ -1,15 +1,14 @@
 #!/usr/bin/env node
-// `npm run dev`: the reader on Vite (http://localhost:5173, with hot reload)
-// in front of `wrangler dev` (the Worker API on :8787). Vite proxies /api,
-// /feed.xml and the lab pages to Wrangler (vite.config.ts), so the reader
-// talks to the same Worker it is deployed with.
-//
-// Wrangler serves dist/ as its assets, so the lab pages are built into it
-// first. Set WRANGLER_URL to point Vite at another Worker instead.
-import { spawn, spawnSync } from 'node:child_process';
+// `npm run dev`: the reader and the lab on Vite (http://localhost:5173,
+// /lab and /lab-screens, with hot reload) in front of `wrangler dev` (the
+// Worker API on :8787). Vite proxies /api and /feed.xml to Wrangler
+// (vite.config.ts), so the pages talk to the same Worker they deploy with.
+// Set WRANGLER_URL to point Vite at another Worker instead.
+import { mkdirSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 
-const build = spawnSync('python3', ['scripts/build_static.py'], { stdio: 'inherit' });
-if (build.status !== 0) process.exit(build.status ?? 1);
+// Wrangler serves dist/ as its assets and wants the directory to exist.
+mkdirSync('dist', { recursive: true });
 
 const children = [];
 const run = (command, args, onExit) => {

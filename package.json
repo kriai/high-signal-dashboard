@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build && python3 scripts/build_static.py",
+    "build": "vite build",
     "check": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p web/tsconfig.json",
     "dev": "node scripts/dev.mjs",
     "preview": "npm run build && wrangler dev",

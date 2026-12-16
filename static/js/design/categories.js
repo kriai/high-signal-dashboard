@@ -7,8 +7,9 @@
    `short` is the name where space is tight (Latest's topic bar); the full
    name stays everywhere else, and in that bar's tooltip and overflow menu.
 
-   A classic script rather than a module, so dashboard.js can read it the
-   same way /lab does: window.HSDesign.categoryStyle(name). */
+   It sets window.HSDesign rather than exporting, a shape kept from before
+   the React pages; they import it for that side effect (web/src/lib/
+   categories.ts) and read window.HSDesign.categoryStyle(name). */
 (function () {
   'use strict';
 

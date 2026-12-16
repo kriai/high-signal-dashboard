@@ -1,4 +1,10 @@
-"""The /lab specimen page and the design files it reads."""
+"""The /lab specimen page and the design files it reads.
+
+The lab is part of the Vite build (web/lab.html, web/src/lab). These guard
+what it shows against the files the app uses: the sprite, the category
+list, the generators, and the rule that trying things in the lab never
+touches the real page's reading state.
+"""
 import os
 import re
 import tempfile
@@ -10,35 +16,55 @@ from unittest.mock import patch
 with patch.dict(os.environ, {'FLASK_DEBUG': '1', 'BLOB_READ_WRITE_TOKEN': ''}):
     import app
 
-import sys
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-import build_static  # noqa: E402
-
+WEB = ROOT / 'web'
+LAB = WEB / 'src' / 'lab'
 SVG = '{http://www.w3.org/2000/svg}'
 
 
-class DesignLabTests(unittest.TestCase):
-    def test_lab_page_renders_from_flask(self):
-        client = app.app.test_client()
-        result = client.get('/lab')
-        self.assertEqual(result.status_code, 200)
-        body = result.get_data(as_text=True)
-        self.assertIn('/static/css/tokens.css', body)
-        self.assertIn('/static/symbols.svg', body)
-        self.assertIn('noindex', body)
+def lab_source():
+    return '\n'.join(path.read_text() for path in sorted(LAB.glob('*.tsx')))
 
-    def test_static_build_writes_the_lab_pages(self):
+
+class DesignLabTests(unittest.TestCase):
+    def test_lab_pages_are_built_entries_and_not_indexed(self):
+        for page, entry in (('lab.html', '/src/lab/main.tsx'), ('lab-screens.html', '/src/lab-screens.tsx')):
+            html = (WEB / page).read_text()
+            self.assertIn('noindex', html, page)
+            self.assertIn(f'src="{entry}"', html, page)
+            self.assertIn("localStorage.getItem('hs.theme')", html, page)
+        config = (ROOT / 'vite.config.ts').read_text()
+        for page in ('index.html', 'lab.html', 'lab-screens.html'):
+            self.assertIn(f"'web/{page}'", config)
+
+    def test_flask_serves_the_built_lab(self):
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory)
-            build_static.build(output)
-            lab = (output / 'lab.html').read_text()
-            # The reader's index.html is Vite's; this build only adds the lab.
-            self.assertFalse((output / 'index.html').exists())
-            screens = (output / 'lab-screens.html').read_text()
-            self.assertIn('/static/js/lab-screens.js', screens)
-            self.assertIn('data-sprite="/static/symbols.svg"', lab)
-            self.assertTrue((output / 'static' / 'symbols.svg').exists())
+            with patch.object(app, 'DIST', directory):
+                client = app.app.test_client()
+                self.assertEqual(client.get('/lab').status_code, 503)
+                Path(directory, 'lab.html').write_text('<div id="root"></div>')
+                Path(directory, 'lab-screens.html').write_text('<div id="root"></div>')
+                for path in ('/lab', '/lab-screens'):
+                    with client.get(path) as page:
+                        self.assertEqual(page.status_code, 200, path)
+
+    def test_lab_has_every_section(self):
+        source = lab_source()
+        for section in ('direction', 'colour', 'type', 'symbols', 'shape', 'generators',
+                        'motion', 'components', 'screens', 'orbs', 'beam'):
+            self.assertIn(f"'{section}'", (LAB / 'Masthead.tsx').read_text(), section)
+            self.assertIn(f'id="{section}"', source, section)
+
+    def test_lab_and_screens_keep_reading_state_in_memory(self):
+        """Trying the lab must not change the real page's read, hidden or
+        pinned lists, which live in localStorage on the same origin."""
+        for entry in (LAB / 'main.tsx', WEB / 'src' / 'lab-screens.tsx'):
+            source = entry.read_text()
+            self.assertIn('useMemoryStorage();', source, entry.name)
+            self.assertLess(source.index('useMemoryStorage();'), source.index('startStore('), entry.name)
+        self.assertNotIn('localStorage', lab_source())
+        storage = (WEB / 'src' / 'lib' / 'storage.ts').read_text()
+        self.assertIn('key !== KEYS.theme', storage)
 
     def test_symbol_set_is_one_grid(self):
         tree = ET.parse(ROOT / 'static' / 'symbols.svg')
@@ -72,64 +98,47 @@ class DesignLabTests(unittest.TestCase):
         for name in used:
             self.assertEqual(defined.get(name), 'line', name)
 
-    def test_motion_modules_resolve(self):
-        """Every relative import in the lab's modules points at a real file."""
+    def test_graphics_modules_resolve(self):
+        """Every relative import in the shared graphics points at a real file,
+        and every graphics module the pages import has types."""
         static = ROOT / 'static'
-        modules = [static / 'js' / name for name in
-                   ('lab-gfx.js', 'lab-components.js', 'lab-screens.js', 'lab-screens-frames.js', 'lab-orbs.js', 'lab-beam.js')]
-        modules += [static / 'js' / 'design' / 'render.js', *sorted((static / 'js' / 'gfx').glob('*.js'))]
-        for module in modules:
+        for module in sorted((static / 'js' / 'gfx').glob('*.js')):
             for target in re.findall(r"from '(\.[^']+)'", module.read_text()):
                 self.assertTrue((module.parent / target).resolve().is_file(), f'{module.name}: {target}')
+        pages = ''.join(path.read_text() for path in (WEB / 'src').rglob('*.ts*'))
+        for target in set(re.findall(r"'@static/(js/[^']+\.js)'", pages)):
+            self.assertTrue((static / target).is_file(), target)
+            self.assertTrue((static / target.replace('.js', '.d.ts')).is_file(), target)
         for licence in ('paper-shaders/LICENSE', 'paper-shaders/NOTICE',
                         'thinking-orbs/LICENSE', 'thinking-orbs/NOTICE'):
             self.assertTrue((static / 'vendor' / licence).is_file(), licence)
 
-    def test_lab_loads_the_motion_module(self):
-        body = app.app.test_client().get('/lab').get_data(as_text=True)
-        self.assertIn('type="module" src="/static/js/lab-gfx.js"', body)
-        self.assertIn('type="module" src="/static/js/lab-components.js"', body)
-        self.assertIn('type="module" src="/static/js/lab-orbs.js"', body)
-        self.assertIn('type="module" src="/static/js/lab-beam.js"', body)
-        self.assertIn('/static/css/components.css', body)
-        for anchor in ('id="generators"', 'id="motion"', 'id="components"', 'id="compSheet"', 'id="stillBtn"', 'id="orbs"', 'id="beam"'):
-            self.assertIn(anchor, body)
-
     def test_symbol_sprite_matches_its_generator(self):
         """symbols.svg is generated; a hand edit would be lost on the next run."""
+        import sys
+        sys.path.insert(0, str(ROOT / 'scripts'))
         import design_symbols
         self.assertEqual(design_symbols.sprite(), (ROOT / 'static' / 'symbols.svg').read_text())
 
-    def test_components_use_only_symbols_that_exist(self):
+    def test_lab_uses_only_symbols_that_exist(self):
         ids = {symbol.get('id') for symbol in
                ET.parse(ROOT / 'static' / 'symbols.svg').getroot().findall(f'{SVG}symbol')}
-        source = (ROOT / 'static' / 'js' / 'design' / 'render.js').read_text()
-        source += (ROOT / 'static' / 'js' / 'lab-components.js').read_text()
-        used = set(re.findall(r"sym\('([a-z-]+)'", source))
-        used |= set(re.findall(r"symbols\.svg'\) }}#([a-z-]+)", (ROOT / 'templates' / 'lab-screens.html').read_text()))
+        source = lab_source()
+        used = set(re.findall(r'<Icon id="([a-z-]+)"', source))
+        used |= set(re.findall(r'symbols\.svg#([a-z-]+)', source))
         self.assertGreater(len(used), 15)
         self.assertEqual(used - ids, set())
 
     def test_component_classes_are_prefixed(self):
-        css = (ROOT / 'static' / 'css' / 'components.css').read_text()
+        css = (WEB / 'src' / 'styles' / 'components.css').read_text()
         classes = set(re.findall(r'\.(-?[a-z][a-z0-9_-]*)', re.sub(r'/\*.*?\*/', '', css, flags=re.S)))
         self.assertTrue(classes)
         self.assertEqual({c for c in classes if not c.startswith('hs-')}, set())
 
-    def test_screens_prototype_renders_from_flask(self):
-        body = app.app.test_client().get('/lab-screens').get_data(as_text=True)
-        self.assertIn('noindex', body)
-        self.assertIn('/static/css/components.css', body)
-        self.assertIn('type="module" src="/static/js/lab-screens.js"', body)
-        for view in ('today', 'latest', 'topics', 'sources'):
-            self.assertIn(f'data-view="{view}"', body)
-
-    def test_screens_prototype_keeps_reading_state_in_memory(self):
-        """Trying the prototype must not change the real page's read, hidden
-        or pinned lists, which live in localStorage on the same origin."""
-        source = (ROOT / 'static' / 'js' / 'lab-screens.js').read_text()
-        writes = re.findall(r"localStorage\.setItem\('([^']+)'", source)
-        self.assertEqual(set(writes), {'hs.theme'})
+    def test_the_old_lab_is_gone(self):
+        for old in ('templates', 'scripts/build_static.py', 'static/css', 'static/js/design/render.js'):
+            self.assertFalse((ROOT / old).exists(), old)
+        self.assertEqual(sorted(p.name for p in (ROOT / 'static' / 'js').glob('lab*.js')), [])
 
 
 if __name__ == '__main__':
