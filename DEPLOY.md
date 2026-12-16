@@ -1,7 +1,10 @@
 # Deploying
 
-The app still runs unchanged on a laptop (`python app.py`, APScheduler, JSON
-files on disk). Everything below is about the second environment, not a
+The app still runs on a laptop (`python app.py`, APScheduler, JSON files on
+disk). The reader at `/` is a Vite + React build that Flask serves from `dist/`,
+so run `npm ci && npm run build` once first (and again after frontend changes);
+without a build `/` answers 503 and says so. `/lab` and `/lab-screens` are still
+Flask templates. Everything below is about the second environment, not a
 replacement for the first — `BLOB_READ_WRITE_TOKEN` decides which one is live.
 
 ## Cloudflare (live)
@@ -36,6 +39,14 @@ Reads are edge cached by canonical URL and answer `x-cache: hit|miss`. Cache
 entries are per data centre, so the first request in a new location is a miss;
 that is expected, not a fault. `curl -sI <url>/api/dashboard | grep x-cache`
 is the quickest way to confirm caching after a deployment.
+
+The reader's source is `web/` (React 19, TypeScript, Tailwind CSS v4, Base UI
+via shadcn-style wrappers in `web/src/components/ui`). `npm run build` runs
+`vite build` into `dist/`, then `scripts/build_static.py` renders the lab pages
+and copies `static/` beside it. For frontend work, `npm run dev` serves the
+reader on Vite at <http://localhost:5173> with hot reload and proxies `/api`,
+`/feed.xml` and the lab pages to `wrangler dev` on :8787 (set `WRANGLER_URL` to
+use another Worker instead).
 
 Local reproduction uses no real credentials:
 
@@ -249,7 +260,7 @@ Run the offline regression suite before publishing:
 
 ```bash
 python -m unittest discover -s tests -v
-node --check static/js/dashboard.js
+npm run check
 npm test
 ```
 
@@ -264,6 +275,9 @@ python scripts/audit_sources.py --d1 --source "The Information"
 
 ## Known rough edges
 
+- On Vercel, `dist/` is not built (it is gitignored and there is no build
+  step), so `/` there answers 503 until a build step is added. Cloudflare is
+  the live deployment and builds it in CI.
 - `static/` is served by Flask, so every CSS/JS request is a function
   invocation rather than a CDN hit. Copying `static/` into `public/` at build
   time would move it to the CDN.

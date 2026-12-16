@@ -1,0 +1,16 @@
+/* The reader's stylesheet.
+
+   Tailwind's theme and utilities, without Preflight: the component sheet was
+   written on the browser's own defaults plus its own small reset (the
+   :where(.hs-app) rules in components.css), and Preflight would change how
+   headings, lists and buttons sit. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@import './tokens.css';
+/* Shared with /lab until it is ported; one file, so the two cannot drift. */
+@import '../../../static/css/components.css' layer(components);
+@import './overlays.css' layer(components);
+
+@source '../';

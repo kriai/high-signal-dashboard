@@ -1,0 +1,37 @@
+/* What the browser gave the old native <dialog> and absolutely positioned
+   menus for free, now that Base UI draws them. These only restore the old
+   geometry; how a dialog or menu looks is still components.css. */
+
+/* A modal <dialog>: centred in the viewport, as tall as its content, and
+   never closer than about 19px to an edge (the user agent's
+   calc(100% - 6px - 2em)). */
+.hs-dialog[data-slot='dialog-content'] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  height: fit-content;
+  max-width: calc(100% - 6px - 2em);
+  max-height: calc(100% - 6px - 2em);
+  margin: auto;
+  overflow: auto;
+  outline: none;
+}
+
+/* The ::backdrop. */
+.hs-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: color-mix(in oklab, var(--hs-ink) 35%, transparent);
+}
+
+/* Menus and the Topics panel are placed by Base UI's positioner; the
+   panel's width still follows the tab row it hangs from. */
+.hs-positioner { z-index: 20; outline: none; }
+.hs-topics__panel[data-slot='popover-content'] { position: static; width: min(580px, var(--anchor-width)); }
+.hs-menu[data-slot='dropdown-menu-content'] { outline: none; }
+
+/* A portal rendered in place (the menu, the Topics panel) wraps its popup
+   in a <div>. Out of the layout, it would otherwise be one more flex item
+   in the tab row and open a seam's gap there. */
+.hs-portal { display: contents; }

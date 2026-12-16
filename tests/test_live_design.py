@@ -1,11 +1,13 @@
-"""The live page wears the design system (phase 5 of the redesign).
+"""The live reader wears the design system.
 
-These guard the seams between the template, dashboard.js and the design
-files: an id the script looks up that the template lost, a class the script
-writes that no stylesheet styles, a symbol that is not in the sprite.
+The reader is a React app in web/ (built by Vite into dist/). These guard the
+seams between it and the design files it shares with /lab: a symbol it asks
+for that is not in the sprite, a class it writes that no stylesheet styles,
+the head that keeps dark mode from flashing, and the graphics it wraps.
 """
 import os
 import re
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -15,72 +17,85 @@ with patch.dict(os.environ, {'FLASK_DEBUG': '1', 'BLOB_READ_WRITE_TOKEN': ''}):
     import app
 
 ROOT = Path(__file__).resolve().parents[1]
-
+WEB = ROOT / 'web'
 SVG = '{http://www.w3.org/2000/svg}'
-DASHBOARD = (ROOT / 'static' / 'js' / 'dashboard.js').read_text()
-TEMPLATE = (ROOT / 'templates' / 'index.html').read_text()
+
+
+def source(pattern='**/*.ts*'):
+    return '\n'.join(path.read_text() for path in sorted((WEB / 'src').glob(pattern)))
 
 
 class LiveDesignTests(unittest.TestCase):
-    def test_page_loads_the_design_system_only(self):
-        body = app.app.test_client().get('/').get_data(as_text=True)
-        self.assertIn('/static/css/tokens.css', body)
-        self.assertIn('/static/css/components.css', body)
-        self.assertIn('/static/js/design/categories.js', body)
-        self.assertIn('type="module" src="/static/js/app-pictures.js"', body)
-        self.assertNotIn('app.css', body)
-        self.assertNotIn('park.css', body)
-        self.assertIn('class="hs-app"', body)
-        # categories.js must be read before dashboard.js renders anything.
-        self.assertLess(body.index('design/categories.js'), body.index('js/dashboard.js'))
+    def test_head_resolves_the_theme_before_paint(self):
+        html = (WEB / 'index.html').read_text()
+        head = html[:html.index('</head>')]
+        self.assertIn("localStorage.getItem('hs.theme')", head)
+        self.assertIn('prefers-color-scheme: dark', head)
+        self.assertLess(head.index('dataset.theme'), head.index('fonts.googleapis.com/css2'))
+        for family in ('Instrument+Serif', 'Newsreader', 'Geist', 'IBM+Plex+Mono'):
+            self.assertIn(family, head)
+        self.assertIn('class="hs-app"', html)
+        self.assertIn('src="/src/main.tsx"', html)
 
-    def test_every_element_the_script_looks_up_exists(self):
-        block = re.search(r"var el = \{\};\s*\[(.*?)\]\.forEach", DASHBOARD, re.S).group(1)
-        ids = re.findall(r"'([A-Za-z]+)'", block)
-        self.assertGreater(len(ids), 40)
-        for name in ids:
-            self.assertIn(f'id="{name}"', TEMPLATE, name)
-
-    def test_script_uses_only_symbols_that_exist(self):
+    def test_reader_uses_only_symbols_that_exist(self):
         ids = {symbol.get('id') for symbol in
                ET.parse(ROOT / 'static' / 'symbols.svg').getroot().findall(f'{SVG}symbol')}
-        used = set(re.findall(r"icon\('([a-z-]+)'", DASHBOARD))
-        used |= set(re.findall(r"'(st-[a-z]+|ui-[a-z-]+)'", DASHBOARD))
-        used |= set(re.findall(r"symbols\.svg'\) }}#([a-z-]+)", TEMPLATE))
+        code = source()
+        used = set(re.findall(r'<Icon id="([a-z-]+)"', code))
+        used |= set(re.findall(r"'((?:st|ui|cat)-[a-z-]+)'", code))
+        used |= set(re.findall(r'symbols\.svg#([a-z-]+)', code))
         self.assertGreater(len(used), 15)
         self.assertEqual(used - ids, set())
 
-    def test_script_writes_only_classes_the_design_styles(self):
-        css = (ROOT / 'static' / 'css' / 'tokens.css').read_text()
-        css += (ROOT / 'static' / 'css' / 'components.css').read_text()
+    def test_reader_writes_only_classes_the_design_styles(self):
+        css = (ROOT / 'static' / 'css' / 'components.css').read_text()
+        css += ''.join(path.read_text() for path in (WEB / 'src' / 'styles').glob('*.css'))
         styled = set(re.findall(r'\.(hs-[a-z0-9_-]+)', css))
-        written = set(re.findall(r'\b(hs-[a-z0-9_-]+)', DASHBOARD + TEMPLATE))
-        # Builders that add an ink by name, and hooks that are only selectors.
+        written = set(re.findall(r'(?<![\w-])(hs-[a-z0-9_-]+)', source('**/*.tsx')))
+        # Builders that add an ink or a kind by name, and hooks that are only
+        # selectors or ids.
         written -= {'hs-ink-', 'hs-toast--', 'hs-preview__score--', 'hs-band--',
-                    'hs-why__piece--', 'hs-why__item--'}
+                    'hs-why__piece--', 'hs-why__item--', 'hs-srccard--'}
         hooks = {'hs-srow__main', 'hs-band--top', 'hs-band--worth', 'hs-band--rest',
                  'hs-band--day', 'hs-loading', 'hs-catindex__row--pinned', 'hs-sourcelist',
-                 'hs-statuschip__text'}
+                 'hs-statuschip__text', 'hs-app'}
         self.assertEqual(written - styled - hooks, set())
 
-    def test_no_markup_from_the_old_design_survives(self):
-        for old in ('class="row', 'slant__shape', 'drawer__', 'btn btn--',
-                    '#i-', "'.topic", 'class="card'):
-            self.assertNotIn(old, DASHBOARD, msg=old)
-            self.assertNotIn(old, TEMPLATE, msg=old)
-        self.assertFalse((ROOT / 'static' / 'css' / 'app.css').exists())
-        self.assertFalse((ROOT / 'static' / 'css' / 'park.css').exists())
+    def test_tokens_keep_both_themes(self):
+        tokens = (WEB / 'src' / 'styles' / 'tokens.css').read_text()
+        self.assertIn("[data-theme='light']", tokens)
+        self.assertIn("[data-theme='dark']", tokens)
+        self.assertIn('@theme', tokens)
+        # Every value the lab's copy defines, the reader's copy defines alike.
+        lab = (ROOT / 'static' / 'css' / 'tokens.css').read_text()
+        for name, value in re.findall(r'(--hs-(?:paper|sand|ink|muted|blue|orange|olive|char)[a-z-]*):\s*([^;]+);', lab):
+            self.assertIn(f'{name}: {value};', tokens, name)
 
-    def test_pictures_module_resolves_and_never_touches_storage(self):
-        module = ROOT / 'static' / 'js' / 'app-pictures.js'
-        source = module.read_text()
-        for target in re.findall(r"from '(\.[^']+)'", source):
-            self.assertTrue((module.parent / target).resolve().is_file(), target)
-        self.assertNotIn('localStorage', source)
+    def test_pictures_wrap_the_shared_graphics_and_never_touch_storage(self):
+        pictures = (WEB / 'src' / 'gfx' / 'pictures.tsx').read_text()
+        for target in re.findall(r"'@static/([^']+)'", pictures):
+            self.assertTrue((ROOT / 'static' / target).is_file(), target)
+        self.assertNotIn('localStorage', pictures)
+        # The two heavy engines load on their own, after the page.
+        self.assertIn("import('@static/js/gfx/band.js')", pictures)
+        self.assertIn("import('@static/js/gfx/orb.js')", pictures)
 
-    def test_reading_state_keys_are_unchanged(self):
-        for key in ('hs.read', 'hs.hidden', 'hs.pinned', 'hs.theme', 'hs.view', 'hs.minScore'):
-            self.assertIn(f"'{key}'", DASHBOARD, key)
+    def test_the_old_reader_is_gone(self):
+        for old in ('templates/index.html', 'static/js/dashboard.js', 'static/js/app-pictures.js'):
+            self.assertFalse((ROOT / old).exists(), old)
+
+    def test_flask_serves_the_built_reader(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(app, 'DIST', directory):
+                result = app.app.test_client().get('/')
+                self.assertEqual(result.status_code, 503)
+                self.assertIn('npm run build', result.get_data(as_text=True))
+                Path(directory, 'index.html').write_text('<div id="root"></div>')
+                Path(directory, 'assets').mkdir()
+                Path(directory, 'assets', 'index.js').write_text('1')
+                client = app.app.test_client()
+                self.assertIn('id="root"', client.get('/').get_data(as_text=True))
+                self.assertEqual(client.get('/assets/index.js').status_code, 200)
 
 
 if __name__ == '__main__':
