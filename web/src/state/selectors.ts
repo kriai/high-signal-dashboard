@@ -4,7 +4,7 @@ import {
   TOPIC_FRESH_DAYS, freshFirst, groupBy, isPagedView, topicCounts, visibleArticles, type Filters, type Visible,
 } from '@/lib/corpus';
 import { parseDate } from '@/lib/format';
-import { KEYS, readPref } from '@/lib/storage';
+import { KEYS, readPref, readSession, writeSession } from '@/lib/storage';
 import type { Article } from '@/lib/types';
 import type { AppState } from './store';
 
@@ -81,20 +81,26 @@ export const selectPills = memo(
    and the baseline it is compared against is pinned for the life of the
    tab, so reloading mid-read does not wipe the tags the reader came back
    for. A first visit has no baseline, so nothing is NEW. */
-const previousVisit = (() => {
-  let pinned: string | null = null;
-  try { pinned = sessionStorage.getItem(KEYS.visitBaseline); } catch { /* blocked */ }
+// Read on first use, not at import, so a sandboxed page (the lab) has
+// switched its storage over before this looks.
+let previousVisit: Date | null | undefined;
+
+function visitBaseline(): Date | null {
+  if (previousVisit !== undefined) return previousVisit;
+  let pinned = readSession(KEYS.visitBaseline);
   if (pinned === null) {
     pinned = readPref(KEYS.lastVisit, '');
-    try { sessionStorage.setItem(KEYS.visitBaseline, pinned); } catch { /* blocked */ }
+    writeSession(KEYS.visitBaseline, pinned);
   }
-  return parseDate(pinned);
-})();
+  previousVisit = parseDate(pinned);
+  return previousVisit;
+}
 
 export function isNew(article: Article, readSet: Set<string>): boolean {
-  if (!previousVisit || readSet.has(article.id)) return false;
+  const baseline = visitBaseline();
+  if (!baseline || readSet.has(article.id)) return false;
   const seen = parseDate(article.first_seen) || parseDate(article.timestamp);
-  return Boolean(seen && seen > previousVisit);
+  return Boolean(seen && seen > baseline);
 }
 
 // The Topics page: every topic a section, in the taxonomy's editorial

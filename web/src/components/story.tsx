@@ -1,7 +1,7 @@
 // Every way a story is drawn. The markup and classes are the design
-// system's (static/css/components.css, hs- classes; /lab section 08 shows
+// system's (web/src/styles/components.css, hs- classes; /lab section 08 shows
 // every piece). Every story wears its category's ink, mark and picture.
-import { Fragment, useRef, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, createContext, useContext, useRef, type CSSProperties, type ReactNode } from 'react';
 import { categoryOf, categoryStyle, inkClass } from '@/lib/categories';
 import { HIGH_SIGNAL, scoreOf, scorePieces, type ScorePiece } from '@/lib/corpus';
 import { ageOf, decodeEntities, parseDate, safeUrl, shortDate, usableSummary } from '@/lib/format';
@@ -15,6 +15,12 @@ import { useApp } from '@/state/store';
 import { Icon } from './Icon';
 
 /* == Small parts ========================================================= */
+
+/** /lab's component sheet pins a story in one state (selected, read, new,
+    opened) for its specimens, whatever the reader's own state says. */
+export interface StoryState { selected?: boolean; read?: boolean; fresh?: boolean; open?: boolean }
+export const StoryOverride = createContext<StoryState | null>(null);
+
 
 // Escapes nothing (React does), but wraps every case-insensitive hit of
 // `query` in a <mark>.
@@ -87,7 +93,8 @@ const readMark = <span className="hs-readmark">✓ Read</span>;
 
 function NewTag({ article }: { article: Article }) {
   const read = useApp((s) => s.readSet);
-  if (!isNew(article, read)) return null;
+  const fixed = useContext(StoryOverride)?.fresh;
+  if (!(fixed ?? isNew(article, read))) return null;
   return <span className="hs-newtag" title="First seen since your last visit">NEW</span>;
 }
 
@@ -102,8 +109,13 @@ function StoryLink({ article, query }: { article: Article; query: string }) {
 
 // The number reads as plain type, but it is still the door to its own
 // arithmetic.
+function useOpen(article: Article): boolean {
+  const open = useApp((s) => s.expandedId === article.id);
+  return useContext(StoryOverride)?.open ?? open;
+}
+
 function ScoreButton({ article, className }: { article: Article; className: string }) {
-  const expanded = useApp((s) => s.expandedId === article.id);
+  const expanded = useOpen(article);
   const score = scoreOf(article);
   return (
     <button type="button" tabIndex={-1} className={'hs-textbtn ' + className} data-act="expand"
@@ -148,8 +160,9 @@ function RowButton({ act, icon, label, keyName, onClick, expanded }: {
 // Every story carries the same hooks: data-item for j/k, data-id for the
 // actions, data-read for the muted title.
 function useStoryAttrs(article: Article) {
-  const read = useApp((s) => s.readSet.has(article.id));
-  const selected = useApp((s) => s.selectedId === article.id);
+  const fixed = useContext(StoryOverride);
+  const read = useApp((s) => s.readSet.has(article.id)) || Boolean(fixed?.read);
+  const selected = useApp((s) => s.selectedId === article.id) || Boolean(fixed?.selected);
   return {
     'data-item': '',
     'data-id': article.id,
@@ -253,7 +266,7 @@ function ScoreBreakdown({ article }: { article: Article }) {
    with it in a rail beside them, with the few facts left at the rail's foot. */
 
 export function Detail({ article }: { article: Article }) {
-  const read = useApp((s) => s.readSet.has(article.id));
+  const read = useApp((s) => s.readSet.has(article.id)) || Boolean(useContext(StoryOverride)?.read);
   const age = ageOf(article);
   const also = article.also_in || [];
   const summary = article.summary || (article.summary_error
@@ -295,7 +308,7 @@ export function Detail({ article }: { article: Article }) {
 }
 
 function DetailFor({ article }: { article: Article }) {
-  const open = useApp((s) => s.expandedId === article.id);
+  const open = useOpen(article);
   return open ? <Detail article={article} /> : null;
 }
 
@@ -328,7 +341,7 @@ export function Row({ article, query, meta, card = false, plain = false, withNew
 }) {
   const attrs = useStoryAttrs(article);
   const read = attrs['data-read'] === 'true';
-  const open = useApp((s) => s.expandedId === article.id);
+  const open = useOpen(article);
   const category = categoryOf(article);
   const variant = card ? ' hs-item--card hs-cut-sm' : (plain ? ' hs-item--plain' : '');
   return (
@@ -365,7 +378,7 @@ export function Row({ article, query, meta, card = false, plain = false, withNew
 
 export function Lead({ article, query }: { article: Article; query: string }) {
   const attrs = useStoryAttrs(article);
-  const expanded = useApp((s) => s.expandedId === article.id);
+  const expanded = useOpen(article);
   const plate = useRef<HTMLDivElement>(null);
   const art = useRef<HTMLDivElement>(null);
   const category = categoryOf(article);

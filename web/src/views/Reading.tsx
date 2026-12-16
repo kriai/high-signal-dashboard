@@ -32,7 +32,7 @@ const REST_COLUMNS = 2;
 /* == Shared pieces ======================================================= */
 
 // ◇ Label ······ range
-function BandHead({ label, range }: { label: string; range: string }) {
+export function BandHead({ label, range }: { label: string; range: string }) {
   return (
     <header className="hs-seclabel hs-bandhead">
       <Icon id="ui-marker" />
@@ -43,7 +43,7 @@ function BandHead({ label, range }: { label: string; range: string }) {
   );
 }
 
-function LoadMore({ shown, total }: { shown: number; total: number }) {
+export function LoadMore({ shown, total }: { shown: number; total: number }) {
   if (shown >= total) return null;
   return (
     <div className="hs-loadmore">
@@ -68,7 +68,7 @@ function PinButton({ name }: { name: string }) {
 
 /* == Today =============================================================== */
 
-function Posters({ items, query }: { items: Article[]; query: string }) {
+export function Posters({ items, query }: { items: Article[]; query: string }) {
   const list = useRef<HTMLOListElement>(null);
   useRevealPosters(list);
   return (
@@ -83,7 +83,7 @@ function Posters({ items, query }: { items: Article[]; query: string }) {
 
 // Column-down reading order, split as evenly as the count allows: the first
 // column takes the odd one, so eleven stories land 6 / 5.
-function Rest({ items, query }: { items: Article[]; query: string }) {
+export function Rest({ items, query }: { items: Article[]; query: string }) {
   const base = Math.floor(items.length / REST_COLUMNS);
   const extra = items.length % REST_COLUMNS;
   const columns: Article[][] = [];
@@ -181,7 +181,7 @@ function Latest({ articles, query, total }: { articles: Article[]; query: string
    Every topic is a section on one page. Four headlines show; the rest wait
    behind a link that opens them in place, so nothing scrolls inside anything. */
 
-function Topic({ group, query }: { group: Group; query: string }) {
+export function Topic({ group, query }: { group: Group; query: string }) {
   const open = useApp((s) => s.openTopics[group.name] === true) || Boolean(query);
   const id = 'topic-' + slug(group.name);
   const active = useApp((s) => s.activeTopic === id);
@@ -243,7 +243,7 @@ function Topics({ groups, query }: { groups: Group[]; query: string }) {
 // The same ◇ dotted label every section on the page opens with, then the
 // topics as one cut card of seamed rows, each with its ink tab and mark.
 // Anchors scroll rather than jump, so the reader keeps their place.
-function CategoryIndex({ groups }: { groups: Group[] }) {
+export function CategoryIndex({ groups }: { groups: Group[] }) {
   const active = useApp((s) => s.activeTopic);
   const go = (event: MouseEvent, id: string) => {
     event.preventDefault();
@@ -293,7 +293,7 @@ export function healthLabel(state: string): string {
   } as Record<string, string>)[state] || state;
 }
 
-function SourceCard({ group, query }: { group: Group; query: string }) {
+export function SourceCard({ group, query }: { group: Group; query: string }) {
   const open = useApp((s) => s.openSources[group.name] === true) || Boolean(query);
   const rows = open ? group.articles : group.articles.slice(0, SOURCE_PREVIEW);
   return (
@@ -327,7 +327,7 @@ function SourceCard({ group, query }: { group: Group; query: string }) {
 
 // A source that fetched fine but matched nothing, or errored outright, keeps
 // its place on the board, so a broken selector is not mistaken for a quiet day.
-function BrokenCard({ row }: { row: SourceRow }) {
+export function BrokenCard({ row }: { row: SourceRow }) {
   const detail = row.state === 'empty'
     ? 'The page loaded but no headline matched the selector.'
     : (row.error || 'The fetch failed.');
@@ -367,7 +367,7 @@ function Sources({ query }: { query: string }) {
 
 // Wordless: the rows are halftone dots standing in for headlines, in the
 // shape of the view that is loading, under a thinking orb.
-function Skeleton({ view }: { view: string }) {
+export function Skeleton({ view }: { view: string }) {
   let dots = 0;
   const block = (count: number, key: number) => (
     <div className="hs-skel hs-cut" key={key}>
@@ -395,7 +395,7 @@ function Skeleton({ view }: { view: string }) {
   );
 }
 
-function StateView({ title, body, bodyClass, action }: {
+export function StateView({ title, body, bodyClass, action }: {
   title: string; body: string; bodyClass?: string; action: { act: string; label: string; run: () => void };
 }) {
   return (

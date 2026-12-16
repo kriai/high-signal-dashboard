@@ -6,7 +6,7 @@ import { fetchJson } from '@/lib/api';
 import { FEED_PAGE, SCORE_FLOORS, scoreOf, sortArticles } from '@/lib/corpus';
 import { parseDate, plural, safeUrl, shortAge, slug } from '@/lib/format';
 import { lastSnapshot, saveSnapshot, validDashboard } from '@/lib/snapshot';
-import { KEYS, readJson, readPref, writeJson, writePref } from '@/lib/storage';
+import { KEYS, isSandbox, readJson, readPref, writeJson, writePref } from '@/lib/storage';
 import type { Article, Dashboard, Health, RefreshJob, Stats, View } from '@/lib/types';
 import { renderedArticles } from './selectors';
 import { commit, getState, setState, type AppState, type Theme } from './store';
@@ -645,6 +645,8 @@ function readParam(name: string): string | null {
 }
 
 function syncUrl(): void {
+  // The lab's pages keep their own URL: their state is a sandbox.
+  if (isSandbox()) return;
   const s = getState();
   try {
     const params = new URLSearchParams();

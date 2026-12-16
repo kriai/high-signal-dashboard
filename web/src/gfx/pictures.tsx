@@ -193,25 +193,33 @@ export function Orb({ size }: { size: 20 | 32 }) {
   return <span className="hs-orb-host" data-orb={size} ref={host} />;
 }
 
-/** The masthead's halftone band, the one thing that moves all the time. */
-export function Band() {
+/** The masthead's halftone band, the one thing that moves all the time.
+    /lab sets its own class, a coarser cell for its demo, and pauses it. */
+export function Band({ className = 'hs-mast__band', id = 'band', cell, running = true }: {
+  className?: string; id?: string; cell?: number; running?: boolean;
+}) {
   const host = useRef<HTMLDivElement>(null);
+  const band = useRef<{ setColor(): void; setSpeed(next: number): void; destroy(): void } | null>(null);
+  const speed = useRef(running ? 1 : 0);
+  speed.current = running ? 1 : 0;
   useEffect(() => {
-    let band: { setColor(): void; destroy(): void } | null = null;
     let live = true;
-    const recolour = () => band?.setColor();
+    const recolour = () => band.current?.setColor();
     import('@static/js/gfx/band.js').then(({ mountBand }) => {
       if (!live || !host.current) return;
-      band = mountBand(host.current);
+      band.current = mountBand(host.current, cell ? { cell } : undefined);
+      if (speed.current !== 1) band.current.setSpeed(speed.current);
       themeWatchers.add(recolour);
     }).catch(() => {});
     return () => {
       live = false;
       themeWatchers.delete(recolour);
-      band?.destroy();
+      band.current?.destroy();
+      band.current = null;
     };
-  }, []);
-  return <div className="hs-mast__band" id="band" aria-hidden="true" ref={host} />;
+  }, [cell]);
+  useEffect(() => { band.current?.setSpeed(running ? 1 : 0); }, [running]);
+  return <div className={className} id={id} aria-hidden="true" ref={host} />;
 }
 
 /** Three laps of a beam round `pill` whenever `said` changes while shown. */
