@@ -1,0 +1,257 @@
+/* ---------------------------------------------------------------------------
+   High Signal design tokens: the "Ink Plate x Field Manual" direction, as
+   Tailwind v4 theme variables.
+
+   Ported from static/css/tokens.css (which /lab still loads until it is
+   ported too; keep the two in step). Every value is unchanged. The component
+   sheet (static/css/components.css) and the graphics read the --hs-* names,
+   so those stay the source of truth; the Tailwind names below point at them,
+   which is what makes `bg-paper`, `text-muted`, `font-display`, `ease-hs` and
+   friends follow the theme switch.
+
+   Contrast rules the numbers were chosen to meet (checked on /lab, 02):
+     - Body and meta text clear 4.5:1 on paper AND on sand.
+     - Accent fills are fills. Text in an accent colour uses its -text
+       variant, never the fill: Signal Orange is 2.4:1 on paper.
+     - Text on an inked card is the card's full --hs-on-fill colour. Quieter
+       text on a card changes font (mono, smaller), not opacity.
+     - Blue is #0759C8, not the brief's #0869E8: light text on #0869E8 is
+       4.39:1, just under AA.
+--------------------------------------------------------------------------- */
+
+/* Colours change with the theme, so Tailwind refers to them (inline) rather
+   than copying a value it would freeze at build time. */
+@theme inline {
+  --color-paper: var(--hs-paper);
+  --color-sand: var(--hs-sand);
+  --color-ink: var(--hs-ink);
+  --color-on-ink: var(--hs-on-ink);
+  --color-muted: var(--hs-muted);
+  --color-muted-soft: var(--hs-muted-soft);
+  --color-line: var(--hs-line);
+  --color-orange: var(--hs-orange);
+  --color-on-orange: var(--hs-on-orange);
+  --color-blue: var(--hs-blue);
+  --color-on-blue: var(--hs-on-blue);
+  --color-olive: var(--hs-olive);
+  --color-on-olive: var(--hs-on-olive);
+  --color-char: var(--hs-char);
+  --color-on-char: var(--hs-on-char);
+  --color-orange-text: var(--hs-orange-text);
+  --color-blue-text: var(--hs-blue-text);
+  --color-olive-text: var(--hs-olive-text);
+  --color-anno: var(--hs-anno);
+  --color-alert-on-ink: var(--hs-alert-on-ink);
+  /* The ink of whatever category the element sits in (.hs-ink-*). */
+  --color-fill: var(--hs-fill);
+  --color-on-fill: var(--hs-on-fill);
+  --color-fill-text: var(--hs-fill-text);
+}
+
+/* Everything that does not change with the theme. `static` keeps every
+   variable in the output: components.css and the graphics read them by
+   name, so Tailwind cannot tell which ones are used. */
+@theme static {
+  /* Type: a condensed display serif for the big moments (the wordmark, the
+     lead, dialog titles), a serif made for text for every smaller headline,
+     a sans for everything scanned, a mono for metadata and machine labels.
+     Instrument Serif's hairlines thin out below about 30px, which is why the
+     card headlines are Newsreader instead. */
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-headline: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Sizes step down with rank and never back up. Each pairs with a leading. */
+  --text-masthead: clamp(44px, 7vw, 82px);  --text-masthead--line-height: 0.9;
+  --text-lead: clamp(30px, 4.3vw, 50px);    --text-lead--line-height: 1.04;
+  --text-side: 21px;                        --text-side--line-height: 1.2;
+  --text-poster: 18.5px;                    --text-poster--line-height: 1.2;
+  --text-reading: 16.5px;                   --text-reading--line-height: 1.55;
+  --text-row: 16px;                         --text-row--line-height: 1.3;
+  --text-rest: 14px;                        --text-rest--line-height: 1.35;
+  --text-summary: 13.5px;                   --text-summary--line-height: 1.45;
+  --text-label: 12px;
+  --text-meta: 12px;
+
+  /* Space: 4px steps, so p-1 is 4px and p-16 is 64px. */
+  --spacing: 4px;
+
+  /* Motion: slow, precise. */
+  --ease-hs: cubic-bezier(0.2, 0, 0, 1);
+  --ease-hs-inout: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* == The --hs-* names ===================================================== */
+
+:root,
+[data-theme='light'] {
+  /* Grounds */
+  --hs-paper: #F0EADC;      /* page */
+  --hs-sand: #E5DDCD;       /* quiet cards, fields, the tab rail */
+  --hs-ink: #222222;        /* text, rules, the open tab */
+  --hs-on-ink: #F0EADC;
+  --hs-muted: #555048;      /* meta on paper and sand: 6.66 / 5.92 */
+  --hs-muted-soft: #655F54; /* meta under a list headline, a step back: 5.28 / 4.69 */
+  --hs-line: rgba(34, 34, 34, 0.16);
+
+  /* Category inks: fill + the text that sits on it */
+  --hs-orange: #FF7138;   --hs-on-orange: #222222;   /* 5.81 */
+  --hs-blue: #0759C8;     --hs-on-blue: #F3F0E7;     /* 5.63 */
+  --hs-olive: #8F9D77;    --hs-on-olive: #222222;    /* 5.50 */
+  --hs-char: #2A2927;     --hs-on-char: #F3F0E7;     /* 12.75 */
+
+  /* Accent colours when they have to be text on paper */
+  --hs-orange-text: #A8401A;  /* 5.13 */
+  --hs-blue-text: #0759C8;    /* 5.35 */
+  --hs-olive-text: #566241;   /* 5.44 */
+  --hs-anno: #0759C8;         /* the masthead info line and halftone band */
+  --hs-alert-on-ink: #FF7138; /* an error mark on an ink surface: 5.81 */
+}
+
+[data-theme='dark'] {
+  --hs-paper: #181817;
+  --hs-sand: #262522;
+  --hs-ink: #ECE7DA;
+  --hs-on-ink: #181817;
+  --hs-muted: #ABA597;      /* 7.24 / 6.25 */
+  --hs-muted-soft: #9C968A; /* 6.04 / 5.21 */
+  --hs-line: rgba(236, 231, 218, 0.14);
+
+  --hs-char: #3A3935;     --hs-on-char: #ECE7DA;     /* 9.36 */
+
+  --hs-orange-text: #FF8A57;  /* 7.64 */
+  --hs-blue-text: #6FA6FF;    /* 7.25 */
+  --hs-olive-text: #A9B78F;   /* 8.34 */
+  --hs-anno: #6FA6FF;
+  --hs-alert-on-ink: #A8401A; /* ink is light here: 4.98 */
+}
+
+:root {
+  --hs-font-display: var(--font-display);
+  --hs-font-headline: var(--font-headline);
+  --hs-font-ui: var(--font-ui);
+  --hs-font-mono: var(--font-mono);
+
+  --hs-text-masthead: var(--text-masthead);  --hs-lead-masthead: var(--text-masthead--line-height);
+  --hs-text-lead: var(--text-lead);          --hs-lead-lead: var(--text-lead--line-height);
+  --hs-text-side: var(--text-side);          --hs-lead-side: var(--text-side--line-height);
+  --hs-text-poster: var(--text-poster);      --hs-lead-poster: var(--text-poster--line-height);
+  --hs-text-reading: var(--text-reading);    --hs-lead-reading: var(--text-reading--line-height);
+  --hs-text-row: var(--text-row);            --hs-lead-row: var(--text-row--line-height);
+  --hs-text-rest: var(--text-rest);          --hs-lead-rest: var(--text-rest--line-height);
+  --hs-text-summary: var(--text-summary);    --hs-lead-summary: var(--text-summary--line-height);
+  --hs-text-label: var(--text-label);
+  --hs-text-meta: var(--text-meta);
+  --hs-measure: 66ch;
+
+  --hs-space-1: 4px;  --hs-space-2: 8px;  --hs-space-3: 12px; --hs-space-4: 16px;
+  --hs-space-5: 24px; --hs-space-6: 32px; --hs-space-7: 48px; --hs-space-8: 64px;
+
+  /* Shape: sharp by default; cards and controls lose their corners */
+  --hs-seam: 2px;           /* the gap between cut-corner cards */
+  --hs-cut: 12px;           /* cards */
+  --hs-cut-sm: 7px;         /* controls and small cards */
+  --hs-rule: 1px;
+  --hs-rule-strong: 1.5px;
+
+  --hs-ease: var(--ease-hs);
+  --hs-ease-inout: var(--ease-hs-inout);
+  --hs-dur-fast: 160ms;
+  --hs-dur: 320ms;
+  --hs-dur-reveal: 900ms;
+  --hs-dur-drift: 24s;
+  --hs-stagger: 70ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hs-dur-fast: 0ms;
+    --hs-dur: 0ms;
+    --hs-dur-reveal: 0ms;
+    --hs-stagger: 0ms;
+  }
+}
+
+/* == Shared shapes and surfaces ===========================================
+   In the components layer, ahead of components.css, so the component rules
+   that refine them (a side card's smaller frame, say) still win as they did
+   when this was its own stylesheet loaded first. */
+@layer components {
+  .hs-cut {
+    clip-path: polygon(var(--hs-cut) 0, calc(100% - var(--hs-cut)) 0, 100% var(--hs-cut),
+      100% calc(100% - var(--hs-cut)), calc(100% - var(--hs-cut)) 100%, var(--hs-cut) 100%,
+      0 calc(100% - var(--hs-cut)), 0 var(--hs-cut));
+  }
+
+  .hs-cut-sm {
+    clip-path: polygon(var(--hs-cut-sm) 0, calc(100% - var(--hs-cut-sm)) 0, 100% var(--hs-cut-sm),
+      100% calc(100% - var(--hs-cut-sm)), calc(100% - var(--hs-cut-sm)) 100%, var(--hs-cut-sm) 100%,
+      0 calc(100% - var(--hs-cut-sm)), 0 var(--hs-cut-sm));
+  }
+
+  /* One ink per category. The class names the ink; which category gets
+     which ink lives in static/js/design/categories.js. */
+  .hs-ink-orange { --hs-fill: var(--hs-orange); --hs-on-fill: var(--hs-on-orange); --hs-fill-text: var(--hs-orange-text); }
+  .hs-ink-blue   { --hs-fill: var(--hs-blue);   --hs-on-fill: var(--hs-on-blue);   --hs-fill-text: var(--hs-blue-text); }
+  .hs-ink-olive  { --hs-fill: var(--hs-olive);  --hs-on-fill: var(--hs-on-olive);  --hs-fill-text: var(--hs-olive-text); }
+  .hs-ink-char   { --hs-fill: var(--hs-char);   --hs-on-fill: var(--hs-on-char);   --hs-fill-text: var(--hs-ink); }
+
+  .hs-inked { background: var(--hs-fill); color: var(--hs-on-fill); }
+  .hs-sanded { background: var(--hs-sand); color: var(--hs-ink); }
+
+  .hs-symbol {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    overflow: visible;
+  }
+
+  /* ◇ Label ············ range */
+  .hs-seclabel {
+    display: flex;
+    align-items: center;
+    gap: var(--hs-space-3);
+    font-family: var(--hs-font-mono);
+    font-size: var(--hs-text-label);
+  }
+
+  .hs-seclabel__leader {
+    flex: 1;
+    height: 2px;
+    background-image: radial-gradient(circle, currentColor 1px, transparent 1.2px);
+    background-size: 6px 2px;
+    opacity: 0.5;
+  }
+
+  /* A picture held in four corner ticks over a dot grid. */
+  .hs-frame {
+    position: relative;
+    padding: 9%;
+    background-image: radial-gradient(color-mix(in oklab, currentColor 24%, transparent) 1px, transparent 1.3px);
+    background-size: 7px 7px;
+  }
+
+  .hs-frame::before,
+  .hs-frame::after,
+  .hs-frame > .hs-frame__ticks::before,
+  .hs-frame > .hs-frame__ticks::after {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border: var(--hs-rule-strong) solid currentColor;
+  }
+
+  .hs-frame::before { left: 9px; top: 9px; border-right: 0; border-bottom: 0; }
+  .hs-frame::after { right: 9px; top: 9px; border-left: 0; border-bottom: 0; }
+  .hs-frame > .hs-frame__ticks::before { left: 9px; bottom: 9px; border-right: 0; border-top: 0; }
+  .hs-frame > .hs-frame__ticks::after { right: 9px; bottom: 9px; border-left: 0; border-top: 0; }
+
+  /* Generated graphics: a mounted graphic fills its host. Line art is a
+     square SVG; dot art is a canvas at whatever shape the host is. */
+  .hs-gfx { display: block; width: 100%; height: 100%; }
+  .hs-gfx--line { overflow: visible; }
+  .hs-gfx--line circle[stroke='none'] { transform-box: fill-box; transform-origin: center; }
+  [data-paper-shader] { position: relative; }
+}
