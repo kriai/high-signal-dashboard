@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Generate Cloudflare static assets from the Flask template sources."""
+"""Add the /lab pages and static/ to the Cloudflare static assets.
+
+The reader (/) is built by Vite into dist/ first (`npm run build` runs both).
+The lab pages are still Flask templates until they are ported to React; this
+renders them into dist/ beside the reader and copies static/, which they and
+the reader's icon sprite use.
+"""
 
 from pathlib import Path
 import re
@@ -11,9 +17,8 @@ TEMPLATES = ROOT / 'templates'
 STATIC = ROOT / 'static'
 OUTPUT = ROOT / 'dist'
 # Template -> file under dist. Workers Static Assets serves lab.html at /lab
-# and lab-screens.html at /lab-screens.
+# and lab-screens.html at /lab-screens. index.html is Vite's.
 PAGES = {
-    'index.html': 'index.html',
     'lab.html': 'lab.html',
     'lab-screens.html': 'lab-screens.html',
 }

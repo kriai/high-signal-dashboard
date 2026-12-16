@@ -26,7 +26,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from bs4 import BeautifulSoup
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 
 import store
 import source_tools as source_tool_helpers
@@ -554,9 +554,22 @@ def sort_articles(articles, sort):
 
 # == Pages ==================================================================
 
+# The reader is a Vite build (web/, `npm run build`), the same files the
+# Worker serves. Flask serves them as they are; without a build it says so.
+DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dist')
+
+
 @app.route('/')
 def index():
-    return render_template('index.html')
+    if not os.path.isfile(os.path.join(DIST, 'index.html')):
+        return Response('The reader is not built. Run `npm run build`, then reload.\n',
+                        status=503, mimetype='text/plain')
+    return send_from_directory(DIST, 'index.html')
+
+
+@app.route('/assets/<path:filename>')
+def reader_assets(filename):
+    return send_from_directory(os.path.join(DIST, 'assets'), filename)
 
 
 # The design system's specimen page. Not linked from the app.

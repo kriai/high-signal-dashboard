@@ -8,9 +8,13 @@ on:
     branches: [main]
     paths:
       - 'worker/**'
+      - 'web/**'
       - 'templates/**'
       - 'static/**'
       - 'scripts/build_static.py'
+      - 'scripts/dev.mjs'
+      - 'vite.config.ts'
+      - 'tsconfig*.json'
       - 'migrations/**'
       - 'wrangler.jsonc'
       - 'package.json'
@@ -21,9 +25,12 @@ on:
     # tests-only change must not merge unchecked. Deployment paths stay narrower.
     paths:
       - 'worker/**'
+      - 'web/**'
       - 'templates/**'
       - 'static/**'
       - 'scripts/**'
+      - 'vite.config.ts'
+      - 'tsconfig*.json'
       - 'migrations/**'
       - 'tests/**'
       - '*.py'
@@ -57,9 +64,9 @@ jobs:
       - run: npm ci
       - name: Python regressions
         run: python -m unittest discover -s tests -v
-      - name: TypeScript, client JavaScript and Worker contracts
+      - name: TypeScript (Worker and reader) and Worker contracts
         run: npm run check && npm test
-      - name: Static asset build
+      - name: Reader and lab build
         run: npm run build
       - name: Deployment dry run
         run: npx wrangler deploy --dry-run
