@@ -17,11 +17,20 @@
 //   - the header of the topic being read (the one the index marks), alone
 // Posters stay still until hovered. Anything off screen pauses, and reduced
 // motion keeps everything still (gfx/core.js).
+//
+// Two things move only while something is happening:
+//   - a thinking orb (gfx/orb.js) wherever dashboard.js marks a wait with
+//     data-orb: the loading view, a summary on its way, a source being
+//     tested. It goes when the wait does.
+//   - a beam (gfx/beam.js) runs three laps round the new-headlines pill
+//     when it appears or its count goes up, then fades.
 
 import { mountGraphic } from './gfx/mount.js';
 import { mountBand } from './gfx/band.js';
 import { drawIn, growBars, onFirstView, revealInOrder } from './gfx/motion.js';
 import { seedFrom } from './gfx/core.js';
+import { mountOrb } from './gfx/orb.js';
+import { mountBeam } from './gfx/beam.js';
 
 const grid = document.getElementById('grid');
 const index = document.getElementById('catIndexNav');
@@ -135,7 +144,47 @@ let queued = false;
 function schedule() {
   if (queued) return;
   queued = true;
-  requestAnimationFrame(() => { queued = false; mountStories(); syncTopics(); });
+  requestAnimationFrame(() => { queued = false; mountStories(); syncTopics(); syncOrbs(); });
+}
+
+// Orbs live in the grid and in the sources dialog, both of which dashboard.js
+// rewrites wholesale; mount the new hosts and let go of the ones it removed.
+const orbs = new Map();
+function syncOrbs() {
+  orbs.forEach((orb, host) => {
+    if (!host.isConnected) { orb.destroy(); orbs.delete(host); }
+  });
+  document.querySelectorAll('[data-orb]').forEach((host) => {
+    if (orbs.has(host)) return;
+    orbs.set(host, mountOrb(host, {
+      state: 'searching', size: Number(host.dataset.orb) || 20,
+      // The small inline orb sits beside muted text; a shallower fade keeps
+      // the back of it from washing out.
+      ink: 'currentColor', paper: 'auto', fade: Number(host.dataset.orb) > 20 ? 0.7 : 0.5,
+    }));
+  });
+}
+
+const sources = document.getElementById('sourcesDialog');
+// Only the orbs: the dialog changing must not remount the stories' pictures.
+let orbsQueued = false;
+if (sources) new MutationObserver(() => {
+  if (orbsQueued) return;
+  orbsQueued = true;
+  requestAnimationFrame(() => { orbsQueued = false; syncOrbs(); });
+}).observe(sources, { childList: true, subtree: true });
+
+// The pill's words change on every poll that finds stories; the beam runs
+// when it first shows and again only when the count changes.
+const pill = document.getElementById('newPill');
+if (pill) {
+  const beam = mountBeam(pill, { color: 'var(--hs-on-blue)', laps: 3, autoplay: false });
+  let said = '';
+  new MutationObserver(() => {
+    if (pill.hidden) { said = ''; beam.stop(); return; }
+    const now = pill.textContent;
+    if (now && now !== said) { said = now; beam.play(); }
+  }).observe(pill, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 }
 
 if (grid) {

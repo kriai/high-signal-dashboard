@@ -417,3 +417,25 @@ button { font: inherit; color: inherit; }
   .lab-tabs__fill { display: none; }
   .lab-table th:nth-child(3), .lab-table td:nth-child(3) { display: none; }
 }
+
+/* == 10 Orbs ============================================================== */
+.lab-orbs__bar { display: flex; flex-wrap: wrap; gap: var(--hs-space-4); align-items: center; margin-bottom: var(--hs-space-4); }
+.lab-orbs__speed { grid-template-columns: 48px 160px 44px; }
+.lab-orbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--hs-seam); }
+.lab-orbs__card { display: grid; justify-items: center; gap: var(--hs-space-2); padding: var(--hs-space-5) var(--hs-space-3) var(--hs-space-4); border: 0; background: var(--hs-sand); color: var(--hs-ink); cursor: pointer; text-align: center; }
+.lab-orbs__card[aria-checked='true'] { outline: var(--hs-rule-strong) solid var(--hs-ink); outline-offset: -2px; }
+.lab-orbs__stage { display: grid; place-items: center; width: 72px; height: 72px; }
+.lab-orbs__name { font-family: var(--hs-font-mono); font-size: var(--hs-text-meta); display: flex; gap: 6px; }
+.lab-orbs__name span { color: var(--hs-muted); }
+.lab-orbs__note { font-family: var(--hs-font-mono); font-size: 10.5px; color: var(--hs-muted); line-height: 1.4; }
+.lab-orbs-load { display: grid; gap: var(--hs-space-3); }
+.lab-orbs-load__head { display: flex; align-items: center; gap: var(--hs-space-3); font-family: var(--hs-font-mono); font-size: var(--hs-text-meta); color: var(--hs-muted); }
+.lab-orbs-load .hs-skel { background: var(--hs-paper); }
+.lab-orbs-load .hs-skel__score, .lab-orbs-load .hs-skel__line { background: var(--hs-line); }
+.lab-orbs-inline { display: flex; align-items: center; gap: var(--hs-space-2); margin: 0; }
+.lab-sec .lab-orbs + .lab-h3 { margin-top: var(--hs-space-7); }
+
+/* == 11 Beam ============================================================== */
+.lab-beam-stage { display: grid; align-content: center; justify-items: start; gap: var(--hs-space-3); min-height: 180px; }
+.lab-beam-stage .hs-newpill { margin: 0; }
+.lab-beam-lead { position: relative; width: 100%; aspect-ratio: 2.4; }

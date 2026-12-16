@@ -75,20 +75,23 @@ class DesignLabTests(unittest.TestCase):
         """Every relative import in the lab's modules points at a real file."""
         static = ROOT / 'static'
         modules = [static / 'js' / name for name in
-                   ('lab-gfx.js', 'lab-components.js', 'lab-screens.js', 'lab-screens-frames.js')]
+                   ('lab-gfx.js', 'lab-components.js', 'lab-screens.js', 'lab-screens-frames.js', 'lab-orbs.js', 'lab-beam.js')]
         modules += [static / 'js' / 'design' / 'render.js', *sorted((static / 'js' / 'gfx').glob('*.js'))]
         for module in modules:
             for target in re.findall(r"from '(\.[^']+)'", module.read_text()):
                 self.assertTrue((module.parent / target).resolve().is_file(), f'{module.name}: {target}')
-        for licence in ('paper-shaders/LICENSE', 'paper-shaders/NOTICE'):
+        for licence in ('paper-shaders/LICENSE', 'paper-shaders/NOTICE',
+                        'thinking-orbs/LICENSE', 'thinking-orbs/NOTICE'):
             self.assertTrue((static / 'vendor' / licence).is_file(), licence)
 
     def test_lab_loads_the_motion_module(self):
         body = app.app.test_client().get('/lab').get_data(as_text=True)
         self.assertIn('type="module" src="/static/js/lab-gfx.js"', body)
         self.assertIn('type="module" src="/static/js/lab-components.js"', body)
+        self.assertIn('type="module" src="/static/js/lab-orbs.js"', body)
+        self.assertIn('type="module" src="/static/js/lab-beam.js"', body)
         self.assertIn('/static/css/components.css', body)
-        for anchor in ('id="generators"', 'id="motion"', 'id="components"', 'id="compSheet"', 'id="stillBtn"'):
+        for anchor in ('id="generators"', 'id="motion"', 'id="components"', 'id="compSheet"', 'id="stillBtn"', 'id="orbs"', 'id="beam"'):
             self.assertIn(anchor, body)
 
     def test_symbol_sprite_matches_its_generator(self):

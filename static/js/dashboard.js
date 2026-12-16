@@ -905,6 +905,7 @@
         ? 'Summary unavailable. Open the original for the full story.'
         : 'Fetching publisher summary...'
     );
+    var fetching = !article.summary && !article.summary_error;
     var fetched = parseDate(article.last_fetched_at);
     var facts = [
       age.date ? (age.estimated ? 'First seen ' : 'Published ') + shortDate(age.date) : null,
@@ -915,7 +916,9 @@
 
     return '<div class="hs-detail"><div class="hs-detail__body">' +
       '<div class="hs-detail__main">' +
-        '<p class="hs-detail__summary">' + escapeHtml(decodeEntities(summary)) + '</p>' +
+        (fetching
+          ? '<p class="hs-detail__summary hs-detail__summary--pending">' + '<span class="hs-orb-host" data-orb="20"></span>' + escapeHtml(summary) + '</p>'
+          : '<p class="hs-detail__summary">' + escapeHtml(decodeEntities(summary)) + '</p>') +
         renderScoreBreakdown(article) +
       '</div>' +
       '<div class="hs-detail__rail">' +
@@ -1427,7 +1430,10 @@
     } else {
       out = block(8);
     }
-    el.grid.innerHTML = '<div class="hs-loading" aria-busy="true">' + out + '</div>';
+    // A thinking orb (app-pictures.js) heads the rows: the one thing that
+    // keeps moving while the feed loads.
+    el.grid.innerHTML = '<div class="hs-loading" aria-busy="true">' +
+      '<div class="hs-loading__orb"><span class="hs-orb-host" data-orb="32"></span></div>' + out + '</div>';
   }
 
   // Empty and error states: a quiet landscape drawn in the muted ink stands
@@ -2551,7 +2557,7 @@
     }
     button.disabled = true;
     el.sourceDiscovery.hidden = false;
-    el.sourceDiscovery.innerHTML = '<p class="hs-preview__pending">Finding options…</p>';
+    el.sourceDiscovery.innerHTML = '<p class="hs-preview__pending">' + '<span class="hs-orb-host" data-orb="20"></span>' + 'Finding options…</p>';
 
     return fetchJson('/api/sources/discover', {
       method: 'POST',
@@ -2574,7 +2580,7 @@
     }
     button.disabled = true;
     target.hidden = false;
-    target.innerHTML = '<p class="hs-preview__pending">Fetching…</p>';
+    target.innerHTML = '<p class="hs-preview__pending">' + '<span class="hs-orb-host" data-orb="20"></span>' + 'Fetching…</p>';
 
     return fetchJson('/api/sources/test', {
       method: 'POST',
@@ -2596,7 +2602,7 @@
     }
     button.disabled = true;
     target.hidden = false;
-    target.innerHTML = '<p class="hs-preview__pending">Queueing with GitHub Actions…</p>';
+    target.innerHTML = '<p class="hs-preview__pending">' + '<span class="hs-orb-host" data-orb="20"></span>' + 'Queueing with GitHub Actions…</p>';
     return fetchJson('/api/admin/jobs', {
       admin: true, method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ kind: kind, payload: payload })
@@ -2623,7 +2629,7 @@
 
   function renderSourceToolPending(target, job) {
     target.hidden = false;
-    target.innerHTML = '<p class="hs-preview__pending">' +
+    target.innerHTML = '<p class="hs-preview__pending">' + '<span class="hs-orb-host" data-orb="20"></span>' +
       (job.state === 'running' ? 'Testing source…' :
        'Queued. GitHub Actions may take a few minutes to start…') + '</p>';
   }
