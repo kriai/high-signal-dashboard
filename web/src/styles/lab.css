@@ -1,0 +1,13 @@
+/* /lab's stylesheet: the reader's tokens and components, then the specimen
+   page's own layout. All three in one layer, in that order, so the cascade
+   is the one the lab had as three plain stylesheets. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@import './tokens.css';
+@import './components.css' layer(components);
+@import './overlays.css' layer(components);
+@import './lab-page.css' layer(components);
+
+@source '../';

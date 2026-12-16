@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <!-- The real reader, for review inside /lab. Not linked from the app;
+         reading state stays in memory and never touches the real page. -->
+    <meta name="robots" content="noindex, nofollow">
+    <title>Today · High Signal</title>
+
+    <script>
+        (function () {
+            var stored = null;
+            try { stored = localStorage.getItem('hs.theme'); } catch (e) {}
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme =
+                (stored === 'light' || stored === 'dark')
+                    ? stored
+                    : (prefersDark ? 'dark' : 'light');
+        })();
+    </script>
+
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Four families in one request: Instrument Serif for the wordmark and
+         the lead, Newsreader for every smaller headline, Geist for everything
+         scanned rather than savoured, IBM Plex Mono for scores and labels. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Newsreader:opsz,wght@6..72,500&amp;family=Geist:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+</head>
+<body class="hs-app">
+    <div id="root"></div>
+    <script type="module" src="/src/lab-screens.tsx"></script>
+</body>
+</html>

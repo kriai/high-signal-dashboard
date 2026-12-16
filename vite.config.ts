@@ -1,13 +1,13 @@
-// The reader (/) is a Vite + React app in web/. It builds into dist/, the
-// directory Wrangler serves as static assets; scripts/build_static.py then
-// adds the /lab pages and static/ beside it (they stay on the old code until
-// they are ported).
+// Three pages, one Vite + React build in web/: the reader (/), the design
+// lab (/lab) and the lab's live screens (/lab-screens). It builds into dist/,
+// the directory Wrangler serves as static assets; Workers Static Assets
+// answers /lab with lab.html.
 //
-// `npm run dev` runs this with /api and /feed.xml (and the lab pages)
-// proxied to `wrangler dev`, and /static served straight from the repo, so
-// the sprite and the lab files are the same ones the build ships.
+// The few files pages ask for by URL (the icon sprite, the favicon, the
+// manifest) stay in static/ and are copied to dist/static/. `npm run dev`
+// serves them from there, with /api and /feed.xml proxied to `wrangler dev`.
 
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
@@ -18,25 +18,39 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const staticDir = resolve(root, 'static');
 const worker = process.env.WRANGLER_URL || 'http://127.0.0.1:8787';
 
+// Served by URL rather than bundled. symbols.svg is generated
+// (scripts/design_symbols.py) and referenced by <use href>.
+const STATIC_FILES = ['symbols.svg', 'favicon.svg', 'manifest.webmanifest'];
+
 const TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json',
 };
 
-// Dev only: /static/* from the repo's static/ directory, as the build will
-// serve it from dist/static/.
+// /static/<file> from the repo's static/ directory: served in dev, copied
+// into dist/static/ by the build.
 function serveStatic(): Plugin {
   return {
     name: 'high-signal-static',
-    apply: 'serve',
     configureServer(server) {
+      // /lab and /lab-screens, as Workers Static Assets answers them.
+      server.middlewares.use((req, _res, next) => {
+        const [path, query] = (req.url || '/').split('?');
+        if (path === '/lab' || path === '/lab-screens') req.url = path + '.html' + (query ? '?' + query : '');
+        next();
+      });
       server.middlewares.use('/static', (req, res, next) => {
-        const path = normalize(decodeURIComponent((req.url || '/').split('?')[0]));
+        const path = normalize(decodeURIComponent((req.url || '/').split('?')[0])).replace(/^\/+/, '');
         const file = join(staticDir, path);
-        if (!file.startsWith(staticDir) || !existsSync(file) || !statSync(file).isFile()) return next();
+        if (!STATIC_FILES.includes(path) || !existsSync(file) || !statSync(file).isFile()) return next();
         res.setHeader('Content-Type', TYPES[extname(file)] || 'application/octet-stream');
         createReadStream(file).pipe(res);
       });
+    },
+    writeBundle(options) {
+      const out = join(options.dir || resolve(root, 'dist'), 'static');
+      mkdirSync(out, { recursive: true });
+      STATIC_FILES.forEach((name) => copyFileSync(join(staticDir, name), join(out, name)));
     },
   };
 }
@@ -56,6 +70,13 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2022',
     assetsDir: 'assets',
+    rolldownOptions: {
+      input: {
+        index: resolve(root, 'web/index.html'),
+        lab: resolve(root, 'web/lab.html'),
+        'lab-screens': resolve(root, 'web/lab-screens.html'),
+      },
+    },
   },
   server: {
     port: 5173,
@@ -64,7 +85,6 @@ export default defineConfig({
     proxy: {
       '/api': { target: worker, changeOrigin: true },
       '/feed.xml': { target: worker, changeOrigin: true },
-      '^/lab': { target: worker, changeOrigin: true },
     },
   },
   preview: { port: 4173 },
