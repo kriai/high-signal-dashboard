@@ -3,12 +3,14 @@
 No live services or credentials: only the HTTP boundary is mocked, so these
 exercise the actual scraper, snapshot persistence and Flask endpoints.
 """
+import contextlib
 import copy
 import json
 import os
 import tempfile
 import unittest
 from datetime import datetime, timedelta
+from pathlib import Path
 from unittest.mock import patch
 
 import requests
@@ -36,6 +38,16 @@ def response(status=200, payload=None, text=None):
     result._content = (text if text is not None else json.dumps(payload)).encode()
     result.url = 'https://teststore.public.blob.vercel-storage.com/test'
     return result
+
+
+
+@contextlib.contextmanager
+def built_reader():
+    """A stand-in for `npm run build`'s dist/, so the page loads without one."""
+    with tempfile.TemporaryDirectory() as directory:
+        Path(directory, 'index.html').write_text('<div id="root"></div>')
+        with patch.object(app, 'DIST', directory):
+            yield
 
 
 class HobbyStorageTests(unittest.TestCase):
@@ -91,8 +103,9 @@ class HobbyStorageTests(unittest.TestCase):
         self.assertEqual(self.backend.operations['writes'], 0)
 
     def test_static_requests_do_not_hydrate_storage(self):
-        self.assertEqual(self.client.get('/').status_code, 200)
-        with self.client.get('/static/js/dashboard.js') as result:
+        with built_reader(), self.client.get('/') as page:
+            self.assertEqual(page.status_code, 200)
+        with self.client.get('/static/js/design/categories.js') as result:
             self.assertEqual(result.status_code, 200)
         self.get.assert_not_called()
 
@@ -237,7 +250,8 @@ class HobbyStorageTests(unittest.TestCase):
         self.get.side_effect = None
         self.get.return_value = response(status=403)
         self.assertEqual(self.client.get('/api/feed').status_code, 503)
-        self.assertEqual(self.client.get('/').status_code, 200)
+        with built_reader(), self.client.get('/') as page:
+            self.assertEqual(page.status_code, 200)
 
     def test_missing_snapshot_does_not_clear_previous_feed(self):
         app.load_state()

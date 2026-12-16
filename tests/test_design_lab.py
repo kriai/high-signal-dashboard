@@ -28,12 +28,13 @@ class DesignLabTests(unittest.TestCase):
         self.assertIn('/static/symbols.svg', body)
         self.assertIn('noindex', body)
 
-    def test_static_build_writes_both_pages(self):
+    def test_static_build_writes_the_lab_pages(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             build_static.build(output)
             lab = (output / 'lab.html').read_text()
-            self.assertTrue((output / 'index.html').exists())
+            # The reader's index.html is Vite's; this build only adds the lab.
+            self.assertFalse((output / 'index.html').exists())
             screens = (output / 'lab-screens.html').read_text()
             self.assertIn('/static/js/lab-screens.js', screens)
             self.assertIn('data-sprite="/static/symbols.svg"', lab)
