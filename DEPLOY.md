@@ -1,10 +1,10 @@
 # Deploying
 
 The app still runs on a laptop (`python app.py`, APScheduler, JSON files on
-disk). The reader at `/` is a Vite + React build that Flask serves from `dist/`,
-so run `npm ci && npm run build` once first (and again after frontend changes);
-without a build `/` answers 503 and says so. `/lab` and `/lab-screens` are still
-Flask templates. Everything below is about the second environment, not a
+disk). The reader at `/` and the lab at `/lab` and `/lab-screens` are one Vite +
+React build that Flask serves from `dist/`, so run `npm ci && npm run build`
+once first (and again after frontend changes); without a build those pages
+answer 503 and say so. Everything below is about the second environment, not a
 replacement for the first — `BLOB_READ_WRITE_TOKEN` decides which one is live.
 
 ## Cloudflare (live)
@@ -40,13 +40,15 @@ entries are per data centre, so the first request in a new location is a miss;
 that is expected, not a fault. `curl -sI <url>/api/dashboard | grep x-cache`
 is the quickest way to confirm caching after a deployment.
 
-The reader's source is `web/` (React 19, TypeScript, Tailwind CSS v4, Base UI
-via shadcn-style wrappers in `web/src/components/ui`). `npm run build` runs
-`vite build` into `dist/`, then `scripts/build_static.py` renders the lab pages
-and copies `static/` beside it. For frontend work, `npm run dev` serves the
-reader on Vite at <http://localhost:5173> with hot reload and proxies `/api`,
-`/feed.xml` and the lab pages to `wrangler dev` on :8787 (set `WRANGLER_URL` to
-use another Worker instead).
+The pages' source is `web/` (React 19, TypeScript, Tailwind CSS v4, Base UI
+via shadcn-style wrappers in `web/src/components/ui`): the reader in
+`web/src/app`, the lab in `web/src/lab`. `npm run build` runs `vite build` into
+`dist/`, which also copies the icon sprite, favicon and manifest from `static/`
+to `dist/static/`. The graphics (`static/js/gfx`) and vendored engines
+(`static/vendor`) stay plain ESM and are bundled from there. For frontend work,
+`npm run dev` serves all three pages on Vite at <http://localhost:5173> with hot
+reload and proxies `/api` and `/feed.xml` to `wrangler dev` on :8787 (set
+`WRANGLER_URL` to use another Worker instead).
 
 Local reproduction uses no real credentials:
 
